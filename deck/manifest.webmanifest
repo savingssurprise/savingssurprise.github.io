@@ -1,1 +1,2 @@
-{"name": "Deck of Days \u00b7 Savings Surprise", "short_name": "Deck of Days", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#FFFDF9", "theme_color": "#0E2E33", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}, {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+{"name":"Deck of Days · Savings Surprise","short_name":"Deck of Days","start_url":"./","scope":"./","display":"standalone","background_color":"#FFFDF9","theme_color":"#0E2E33",
+ "icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
