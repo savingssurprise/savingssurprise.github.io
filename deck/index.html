@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2E33">
+<meta name="robots" content="noindex">
+<title>Deck of Days · Savings Surprise</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../core/app.css">
+<style>
+  .deckwrap{display:flex;gap:16px;align-items:center;justify-content:center;margin:8px 0 4px;min-height:190px}
+  .card{width:120px;height:168px;perspective:800px;position:relative}
+  .card .face,.card .back{position:absolute;inset:0;border-radius:12px;border:2px solid var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s ease}
+  .card .back{background:var(--aqua);display:flex;align-items:center;justify-content:center}
+  .card .back::after{content:"";position:absolute;inset:9px;border:1.5px solid rgba(14,46,51,.5);border-radius:7px}
+  .card .face{background:#fff;color:#0E2E33;transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px}
+  .card.up .back{transform:rotateY(-180deg)} .card.up .face{transform:rotateY(0)}
+  .card .v{font-size:26px;font-weight:700;line-height:1}
+  .card .mid{display:flex;justify-content:center}
+  .card .mid svg{width:56px;height:56px}
+  .card .v.r{align-self:flex-end;transform:rotate(180deg)}
+  .red{color:#C14A38}
+  .pile{font-size:13px;color:var(--muted);text-align:center}
+  .grid{display:grid;grid-template-columns:28px repeat(13,1fr);gap:3px;font-size:12px;text-align:center;align-items:center}
+  .grid .h{font-weight:700;color:var(--muted)}
+  .grid .c{border:1.5px solid var(--line);border-radius:4px;min-height:24px;line-height:22px;font-weight:600}
+  .grid .c.done{background:var(--aqua);border-color:var(--ink-2);color:#0E2E33;text-decoration:line-through}
+  .grid svg{width:16px;height:16px;vertical-align:middle}
+  #drawBtn{width:100%;font-size:18px;min-height:56px}
+  .amount{font-size:40px;font-weight:700;line-height:48px}
+</style>
+</head>
+<body>
+<main>
+  <p class="cap" style="margin:0">Savings Surprise</p>
+  <h1>Deck of Days</h1>
+
+  <!-- SETUP -->
+  <section id="setup" hidden>
+    <p>Draw one playing card a day and save what it says. A full deck always adds up to the same total, so you reach your goal whatever order the cards come out in.</p>
+    <div class="panel">
+      <label for="goal">How much do you want to save?</label>
+      <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 500">
+      <div class="hint">Any currency. Just the number.</div>
+
+      <label for="len">How long?</label>
+      <select id="len">
+        <option value="13">13 days: one suit</option>
+        <option value="52" selected>52 days: a full deck</option>
+        <option value="364">364 days: seven decks, about a year</option>
+      </select>
+      <label style="font-weight:400;display:flex;gap:10px;align-items:center" id="jokRow"><input type="checkbox" id="jok" style="width:24px;min-height:24px"> Add the two Jokers as rest days (2 extra days)</label>
+
+      <label for="start">Start date</label>
+      <input id="start" type="date">
+
+      <label for="step">Round amounts to</label>
+      <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
+
+      <label for="cap">Biggest amount for any one day (optional)</label>
+      <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
+      <div class="hint" id="capInfo"></div>
+    </div>
+    <div class="panel wash" id="preview" aria-live="polite"></div>
+    <button class="wide" id="startBtn">Start my challenge</button>
+    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+  </section>
+
+  <!-- PLAY -->
+  <section id="play" hidden>
+    <div id="hintSlot"></div>
+    <div class="panel">
+      <div class="stats">
+        <div><b id="sSaved">0</b><span class="cap">saved</span></div>
+        <div><b id="sLeft">0</b><span class="cap">to go</span></div>
+        <div><b id="sCards">0</b><span class="cap">cards left</span></div>
+      </div>
+      <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
+      <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
+    </div>
+
+    <div class="panel center" id="drawPanel">
+      <div class="deckwrap">
+        <div class="card" id="card" aria-live="polite">
+          <div class="back" aria-hidden="true"></div>
+          <div class="face"><span class="v" id="cv1"></span><span class="mid" id="cmid"></span><span class="v r" id="cv2"></span></div>
+        </div>
+      </div>
+      <div id="drawArea"></div>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-top:0">Cards gone so far</h2>
+      <div class="grid" id="grid" aria-label="Which cards have been drawn"></div>
+      <p class="hint" id="pass"></p>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-top:0">Saved some extra?</h2>
+      <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
+      <p class="hint">Extra money comes off what's left, so the cards still ahead get a little smaller.</p>
+    </div>
+
+    <div class="panel">
+      <h2 style="margin-top:0">Your log</h2>
+      <table class="log"><thead><tr><th>Day</th><th>Card</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
+    </div>
+  </section>
+</main>
+
+<nav class="bar" id="bar" hidden>
+  <button id="codeBtn">Save code</button>
+  <button id="setBtn">Settings</button>
+</nav>
+
+<dialog id="settings"><div class="in">
+  <h2 style="margin-top:0">Settings</h2>
+  <label for="capEdit">Biggest amount for any one day</label>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit">
+  <div class="hint" id="capEditInfo"></div>
+  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
+  <h2>Theme</h2>
+  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <h2>Start again</h2>
+  <p class="hint">This deletes the current challenge on this device. Save your code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start a new challenge</button>
+</div></dialog>
+
+<script src="../core/engine.js"></script>
+<script src="../core/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  const E = SSEngine, A = SSApp, $ = A.$;
+  const KEY = "ss.deck.v1", TITLE = "Deck of Days";
+  const SUITS = { H: { n: "Hearts", red: 1 }, D: { n: "Diamonds", red: 1 }, C: { n: "Clubs" }, S: { n: "Spades" } };
+  const SVG = {
+    H: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 40C24 40 8 29 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 10-16 21-16 21z" fill="#C14A38" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/></svg>',
+    D: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 6 38 24 24 42 10 24z" fill="#C14A38" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/></svg>',
+    C: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="15" r="7" fill="currentColor"/><circle cx="15" cy="27" r="7" fill="currentColor"/><circle cx="33" cy="27" r="7" fill="currentColor"/><path d="M24 24v16M18 41h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+    S: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 7C24 7 9 19 9 28a7 7 0 0 0 13 3.5V34l-3 6h10l-3-6v-2.5A7 7 0 0 0 39 28C39 19 24 7 24 7z" fill="currentColor"/></svg>',
+    J: '<svg viewBox="0 0 48 48" fill="none"><path d="M12 32 16 14l8 10 8-10 4 18z" fill="#E3A93C" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/><circle cx="32" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/></svg>'
+  };
+  const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const face = c => c[0] === "X" ? 0 : RANKS.indexOf(c.slice(1)) + 1;
+  const label = c => c[0] === "X" ? "Joker" : c.slice(1) + " of " + SUITS[c[0]].n;
+
+  let st = A.store.get(KEY);
+
+  // ---------- theme ----------
+  const th = A.store.get("ss.theme") || "";
+  if (th) document.documentElement.dataset.theme = th;
+  $("#theme").value = th;
+  $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
+
+  function buildOrder(len, jokers, seed) {
+    const r = E.rng(seed);
+    const one = suits => { const a = []; for (const s of suits) for (const k of RANKS) a.push(s + k); return a; };
+    let order = [];
+    if (len === 13) { const s = ["H", "D", "C", "S"][Math.floor(r() * 4)]; order = E.shuffle(one([s]), r); }
+    else if (len === 52) { order = E.shuffle(one(["H", "D", "C", "S"]).concat(jokers ? ["XA", "XB"] : []), r); }
+    else { for (let p = 0; p < 7; p++) order = order.concat(E.shuffle(one(["H", "D", "C", "S"]), r)); }
+    return order;
+  }
+  const pointsOf = len => len === 13 ? 91 : len === 52 ? 364 : 2548;
+
+  // ---------- setup ----------
+  function readSetup() {
+    const step = Number($("#step").value);
+    const goalRaw = A.parseNum($("#goal").value);
+    const len = Number($("#len").value);
+    const jok = len === 52 && $("#jok").checked;
+    const capRaw = A.parseNum($("#cap").value);
+    const start = $("#start").value || E.todayISO();
+    return { step, goalRaw, len, jok, cap: isFinite(capRaw) && capRaw > 0 ? E.roundTo(capRaw, step) : null, start };
+  }
+  function previewSetup() {
+    const s = readSetup();
+    $("#jokRow").hidden = s.len !== 52;
+    const p = $("#preview");
+    if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
+    const goal = E.roundTo(s.goalRaw, s.step) || s.step;
+    const days = s.len + (s.jok ? 2 : 0);
+    const end = E.addDays(s.start, days - 1);
+    const pts = pointsOf(s.len);
+    const unit = goal / pts;
+    // plan the whole run to show the real biggest day
+    const order = buildOrder(s.len, s.jok, "preview");
+    let pl = E.plan(order.map(face), goal, s.step, s.cap);
+    let capNote = "", usedCap = s.cap;
+    if (!pl.ok) { usedCap = pl.minCap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, the cards can't reach ${A.num(goal)} in ${days} days. We'll use <b>${A.num(pl.minCap)}</b> as your limit instead, or you can pick a longer challenge.</p>`; pl = E.plan(order.map(face), goal, s.step, pl.minCap); }
+    const biggest = Math.max(...pl.amounts);
+    const small = unit < s.step / 2;
+    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> in <b>${days} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
+      <p style="margin:0 0 6px">Each card is worth its number: Ace = 1, Jack = 11, Queen = 12, King = 13. One point is about <b>${A.num(Math.round(unit * 100) / 100)}</b>.</p>
+      <p style="margin:0">The most any one day can ask for is <b>${A.num(biggest)}</b> (usually a King).</p>
+      ${small ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for ${days} days, so many low cards will ask for 0 and you'll get there anyway. Want every day to count? Pick a bigger goal or a shorter deck.</p>` : ""}${capNote}`;
+    $("#capInfo").textContent = s.cap ? "" : `Without a limit, your biggest day is ${A.num(biggest)}.`;
+    $("#startBtn").disabled = false;
+    return { ...s, goal, days, end, cap: usedCap };
+  }
+  ["goal", "len", "jok", "start", "step", "cap"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
+  $("#startBtn").onclick = () => {
+    const s = previewSetup(); if (!s) return;
+    const seed = E.newSeed();
+    st = { v: 1, game: "deck", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, jokers: s.jok, seed,
+      order: buildOrder(s.len, s.jok, seed), drawn: [], extras: [], meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
+    save(); render();
+    window.scrollTo(0, 0);
+  };
+  $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "deck" }, null); };
+
+  // ---------- state helpers ----------
+  function save() { A.store.set(KEY, st); }
+  function saved() { return Math.round((st.drawn.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
+  function remaining() { return st.order.slice(st.drawn.length); }
+  function nextPlan() {
+    const rest = remaining();
+    const target = Math.max(0, E.roundTo(st.goal - saved(), st.step));
+    let pl = E.plan(rest.map(face), target, st.step, st.cap);
+    let raised = null;
+    if (!pl.ok) { raised = pl.minCap; pl = E.plan(rest.map(face), target, st.step, pl.minCap); }
+    return { amounts: pl.amounts, raised, target };
+  }
+  function dueCount() {
+    const today = E.todayISO();
+    const elapsed = E.dayIndex(st.start, today) + 1;
+    return Math.max(0, Math.min(st.order.length, elapsed) - st.drawn.length);
+  }
+
+  // ---------- render ----------
+  let revealing = false;
+  function render() {
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
+    const sv = saved(), left = Math.max(0, st.goal - sv);
+    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(left); $("#sCards").textContent = remaining().length;
+    $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(E.addDays(st.start, st.order.length - 1))}`;
+    // hints
+    const hs = $("#hintSlot"); hs.innerHTML = "";
+    const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
+    const lb = st.meta && st.meta.lastBackup;
+    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && st.drawn.length) {
+      const b = document.createElement("div"); b.className = "banner";
+      b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe.";
+      hs.appendChild(b);
+    }
+    renderDraw(); renderGrid(); renderLog();
+  }
+  function cardFace(c) {
+    const red = c[0] === "H" || c[0] === "D";
+    const v = c[0] === "X" ? "★" : c.slice(1);
+    $("#cv1").textContent = v; $("#cv2").textContent = v;
+    $("#cv1").className = "v" + (red ? " red" : ""); $("#cv2").className = "v r" + (red ? " red" : "");
+    $("#cmid").innerHTML = SVG[c[0] === "X" ? "J" : c[0]];
+  }
+  function renderDraw() {
+    const area = $("#drawArea"), card = $("#card");
+    const total = st.order.length;
+    if (saved() >= st.goal || st.drawn.length >= total) {
+      card.classList.add("up"); if (st.drawn.length) cardFace(st.drawn[st.drawn.length - 1].c);
+      area.innerHTML = `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(saved())}</b>. That's the whole deck done.</p><p class="hint">Tap Settings to start a new challenge. Save your code first if you'd like a record.</p>`;
+      return;
+    }
+    const due = dueCount();
+    const pend = st.pending;
+    if (pend) {
+      card.classList.add("up"); cardFace(pend.c);
+      const isJ = pend.c[0] === "X";
+      area.innerHTML = `<p class="cap" style="margin:4px 0 0">${A.niceDate(pend.d)} · ${label(pend.c)}</p>
+        <p class="amount" style="margin:4px 0">${isJ || pend.a === 0 ? "Rest day" : "Save " + A.num(pend.a)}</p>
+        ${isJ ? "<p>A Joker means a day off. Nothing to save today.</p>" : pend.a === 0 ? "<p>This card is small enough to round to 0 today. Enjoy the break.</p>" : ""}
+        ${pend.raised ? `<p class="banner" style="text-align:left">To still finish on time, the cards left need up to <b>${A.num(pend.raised)}</b> a day, which is more than your limit. Change the limit in Settings any time.</p>` : ""}
+        <button class="wide" id="didIt">${isJ || pend.a === 0 ? "OK" : "I saved it"}</button>
+        ${isJ ? "" : `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(pend.a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+          <p class="hint">No problem. The cards still to come adjust so you still reach your goal.</p></details>`}`;
+      $("#didIt").onclick = () => confirmDraw(pend.a);
+      const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirmDraw(E.roundTo(v, st.step)); };
+      return;
+    }
+    card.classList.remove("up");
+    if (due <= 0) {
+      const next = E.addDays(st.start, st.drawn.length);
+      const startsLater = E.dayIndex(E.todayISO(), st.start) > 0;
+      area.innerHTML = startsLater ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then to draw your first card.</p>`
+        : `<p class="amount">Done for today</p><p>Your next card is ready on <b>${A.niceDate(next)}</b>.</p>`;
+      return;
+    }
+    const pl = nextPlan();
+    area.innerHTML = `<p style="margin:0 0 8px">${due > 1 ? `<b>${due} cards are waiting</b> (you missed ${due - 1} day${due > 2 ? "s" : ""}). Draw them one at a time.` : "Today's card is ready."}</p>
+      <button id="drawBtn">Draw a card</button><p class="hint" style="margin-top:8px">Biggest card left: ${A.num(Math.max(0, ...pl.amounts))}</p>`;
+    $("#drawBtn").onclick = draw;
+  }
+  function draw() {
+    if (revealing) return;
+    const i = st.drawn.length, c = st.order[i];
+    const pl = nextPlan();
+    st.pending = { c, a: pl.amounts[0] || 0, d: E.addDays(st.start, i), raised: pl.raised };
+    save();
+    const card = $("#card");
+    cardFace(c);
+    revealing = true;
+    requestAnimationFrame(() => { card.classList.add("up"); setTimeout(() => { revealing = false; renderDraw(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 620); });
+  }
+  function confirmDraw(a) {
+    const p = st.pending; if (!p) return;
+    st.drawn.push({ c: p.c, d: p.d, a });
+    delete st.pending; save();
+    A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.");
+    render();
+  }
+  function renderGrid() {
+    const g = $("#grid"); g.innerHTML = "";
+    const passLen = st.len === 13 ? 13 : 52;
+    const passNo = Math.floor(st.drawn.length / passLen);
+    const inPass = st.drawn.slice(passNo * passLen).map(d => d.c);
+    const suits = st.len === 13 ? [st.order[0][0]] : ["H", "D", "C", "S"];
+    g.insertAdjacentHTML("beforeend", "<span></span>" + RANKS.map(r => `<span class="h">${r}</span>`).join(""));
+    for (const s of suits) {
+      g.insertAdjacentHTML("beforeend", `<span>${SVG[s]}</span>`);
+      for (const r of RANKS) { const done = inPass.includes(s + r); g.insertAdjacentHTML("beforeend", `<span class="c${done ? " done" : ""}" aria-label="${r} of ${SUITS[s].n}${done ? " drawn" : ""}">${r}</span>`); }
+    }
+    $("#pass").textContent = st.len === 364 ? `Deck ${Math.min(7, passNo + 1)} of 7. A fresh shuffled deck starts after every 52 cards.` : (st.jokers ? `Jokers drawn: ${st.drawn.filter(d => d.c[0] === "X").length} of 2.` : "");
+  }
+  function renderLog() {
+    const rows = [];
+    st.drawn.forEach((d, i) => rows.push(`<tr><td>${i + 1} · ${A.niceDate(d.d)}</td><td>${d.c[0] === "X" ? "Joker" : d.c.slice(1) + " " + SUITS[d.c[0]].n.slice(0, -1)}</td><td>${A.num(d.a)}</td></tr>`));
+    st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
+    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Draw your first card above.</td></tr>";
+  }
+
+  // ---------- extras, settings, codes ----------
+  $("#extraBtn").onclick = () => {
+    const v = A.parseNum($("#extra").value);
+    if (!(v > 0)) { A.toast("Type the extra amount."); return; }
+    st.extras.push({ d: E.todayISO(), a: E.roundTo(v, st.step) }); $("#extra").value = ""; save(); render(); A.toast("Extra added.");
+  };
+  $("#setBtn").onclick = () => {
+    $("#capEdit").value = st.cap ? st.cap : "";
+    const pl = nextPlan();
+    $("#capEditInfo").textContent = `Right now the biggest card left would ask for ${A.num(Math.max(0, ...pl.amounts))}.`;
+    $("#settings").showModal();
+  };
+  $("#setClose").onclick = () => $("#settings").close();
+  $("#capSave").onclick = () => {
+    const v = A.parseNum($("#capEdit").value);
+    st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null;
+    if (st.pending) { const pl = nextPlan(); st.pending.a = pl.amounts[0] || 0; st.pending.raised = pl.raised; }
+    save(); $("#settings").close(); render(); A.toast("Saved.");
+  };
+  $("#reset").onclick = () => {
+    if (!confirmReset()) return;
+    A.store.del(KEY); st = null; $("#settings").close(); render();
+  };
+  function confirmReset() { const b = $("#reset"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "Delete and start a new challenge"; return true; } b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start a new challenge"; }, 4000); return false; }
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
+  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
+
+  // re-check the day when the app comes back to the front
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
+  render();
+  A.registerSW("../sw.js");
+})();
+</script>
+</body>
+</html>
