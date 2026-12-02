@@ -7,34 +7,40 @@
 <meta name="robots" content="noindex">
 <title>Countdown Savings · Savings Surprise</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="../core/app.css">
 <style>
-  .doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-top:8px}
-  .door{position:relative;aspect-ratio:3/4;perspective:500px;border:none;background:none;padding:0;min-height:44px;cursor:default}
-  .door .inside{position:absolute;inset:0;border-radius:8px;border:1.5px solid var(--ink-2);background:var(--wash);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--fg);font-size:13px;line-height:1.1;padding:2px}
-  .door .inside b{font-size:15px}
-  .door .front{position:absolute;inset:0;border-radius:8px;border:2px solid var(--ink);background:var(--aqua);color:#0E2E33;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;
-    transform-origin:left center;transition:transform .45s ease;backface-visibility:hidden}
-  .door .front::after{content:"";position:absolute;right:7px;top:50%;width:6px;height:6px;border-radius:50%;background:#0E2E33}
-  .door.gold .inside{background:var(--gold);border-color:var(--ink);color:#0E2E33}
+  .doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:7px;margin-top:8px}
+  .door{position:relative;aspect-ratio:3/4;border:none;background:none;padding:0;min-height:44px;min-width:0;perspective:500px;border-radius:8px}
+  .door .inside{position:absolute;inset:0;border-radius:8px;border:1.5px solid var(--line);background:var(--wash);display:flex;align-items:center;justify-content:center}
+  .door .inside svg{width:70%;height:70%}
+  .door .front{position:absolute;inset:0;border-radius:8px;border:2px solid #0E2E33;background:#85CED1;color:#0E2E33;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;transform-origin:left center;transition:transform .5s ease;backface-visibility:hidden}
+  .door .front::after{content:"";position:absolute;right:6px;top:50%;width:5px;height:5px;border-radius:50%;background:#0E2E33}
   .door.open .front{transform:rotateY(-105deg)}
-  .door.today .front{box-shadow:0 0 0 3px var(--coral)}
-  .door.ready{cursor:pointer}
-  .door.later .front{opacity:.55}
-  .door.today .front{animation:pulse 1.6s ease-in-out infinite}
-  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(193,74,56,.35)}}
+  .door.pick{cursor:pointer}
+  .door.pick .front{animation:pulse 2s ease-in-out infinite}
+  .door.pick:hover .front{transform:rotateY(-18deg)}
+  .door.chosen .front{transform:rotateY(-105deg)}
+  @keyframes pulse{50%{box-shadow:0 0 0 4px rgba(227,169,60,.55)}}
+  .door:disabled{opacity:1}
   .amount{font-size:40px;font-weight:700;line-height:48px}
+  .tree{width:100%;max-width:420px;display:block;margin:0 auto}
+  .tree .spot{fill:transparent;stroke:rgba(255,253,249,.55);stroke-width:1.5;stroke-dasharray:3 3}
+  .tree .spot.free{cursor:pointer;stroke:#E3A93C;stroke-width:2.5;stroke-dasharray:none;fill:rgba(227,169,60,.25);animation:glow 1.4s ease-in-out infinite}
+  @keyframes glow{50%{fill:rgba(227,169,60,.55)}}
+  .tree .new{animation:sslift .45s ease}
+  .dare{border:2px dashed var(--gold);border-radius:14px;padding:12px;text-align:left;margin-top:12px}
+  .evicon svg{width:80px;height:80px}
 </style>
 </head>
 <body>
 <main>
-  <p class="cap" style="margin:0">Savings Surprise</p>
+  <div class="ss-top"><p class="cap" style="margin:0">Savings Surprise</p><span id="streak"></span></div>
   <h1>Countdown Savings</h1>
 
   <section id="setup" hidden>
-    <p>A door for every day. Open one a day and save what's behind it: a little day, a big day, a double, a day off, or one of the two golden doors. The doors are balanced so you reach your goal on the last day.</p>
+    <p>A door for every day, and a tree to decorate. Each day you choose any door you like. Behind it is what to save and a decoration for your tree, and sometimes a little dare. Little days, big days, doubles, days off and two golden doors are mixed in. The doors are balanced, so you reach your goal with the last one.</p>
     <div class="panel">
       <label for="goal">How much do you want to save?</label>
       <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 300">
@@ -50,7 +56,7 @@
     </div>
     <div class="panel wash" id="preview" aria-live="polite"></div>
     <button class="wide" id="startBtn">Start my countdown</button>
-    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
   </section>
 
   <section id="play" hidden>
@@ -64,46 +70,106 @@
       <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
       <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
     </div>
-    <div class="panel center" id="reveal"></div>
-    <div class="panel">
+    <div class="panel center" id="todayPanel"></div>
+    <div class="panel center" style="background:#123A40;border-color:#123A40;color:#E6F4F4" id="treePanel">
+      <p class="cap" style="margin:0;color:#9CC8CB" id="treeCap">Your tree</p>
+      <div id="tree"></div>
+    </div>
+    <div class="panel" id="doorPanel">
       <h2 style="margin-top:0">Your doors</h2>
-      <p class="hint" style="margin:0">Find today's number. It's glowing. Doors are mixed up on purpose.</p>
+      <p class="hint" style="margin:0" id="doorHint"></p>
       <div class="doors" id="doors"></div>
     </div>
     <div class="panel">
       <h2 style="margin-top:0">Saved some extra?</h2>
       <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
-      <p class="hint">Extra money comes off what's left, so the doors ahead get a little smaller.</p>
+      <p class="hint">Extra money comes off what's left, so the doors still shut get a little smaller.</p>
     </div>
+    <details class="panel">
+      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
+      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Door</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
+    </details>
   </section>
 </main>
-<nav class="bar" id="bar" hidden><button id="codeBtn">Save code</button><button id="setBtn">Settings</button></nav>
+
+<nav class="bar" id="bar" hidden>
+  <button id="colBtn">Stars and dares</button>
+  <button id="setBtn">Settings</button>
+</nav>
+
 <dialog id="settings"><div class="in">
   <h2 style="margin-top:0">Settings</h2>
   <label for="capEdit">Biggest amount for any one day</label>
-  <input id="capEdit" inputmode="decimal" placeholder="No limit"><div class="hint" id="capEditInfo"></div>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit">
   <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
   <h2>Theme</h2>
   <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
   <h2>Start again</h2>
-  <p class="hint">This deletes the current countdown on this device. Save your code first if you might want it back.</p>
-  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
+  <p class="hint">This deletes the current countdown on this device. Get your backup code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start a new countdown</button>
 </div></dialog>
 
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
 <script>
 (function () {
   "use strict";
-  const E = SSEngine, A = SSApp, $ = A.$;
-  const KEY = "ss.countdown.v1", TITLE = "Countdown Savings";
+  const E = SSEngine, A = SSApp, F = SSFun, $ = A.$;
+  const KEY = "ss.countdown.v2", TITLE = "Countdown Savings";
   const TABLE = d => [{ m: 3, n: 2 }, { m: 2, n: Math.round(d * 0.08) }, { m: 1.5, n: Math.round(d * 0.15) }, { m: 0.5, n: Math.round(d * 0.15) }, { m: 0, n: Math.round(d * 0.08) }];
-  const NAME = m => m >= 3 ? "Golden door" : m >= 2 ? "Double day" : m > 1 ? "Big day" : m === 1 ? "Normal day" : m > 0 ? "Little day" : "Day off";
-  let st = A.store.get(KEY);
+  const KIND = m => m >= 3 ? "golden" : m >= 2 ? "double" : m > 1 ? "big" : m === 1 ? "normal" : m > 0 ? "little" : "off";
+  const KNAME = { golden: "Golden door", double: "Double day", big: "Big day", normal: "Normal day", little: "Little day", off: "Day off" };
+  const DNAME = { golden: "a gold star", double: "a gift bow", big: "a bell", normal: "a bauble", little: "a little bauble", off: "a snowflake" };
+  const COLS = ["#C14A38", "#85CED1", "#E3A93C", "#F7F3EA", "#7FB58A", "#E9A497"];
+  const DARES = ["Have a no-spend day: buy nothing you don't truly need.", "Cook dinner from what's already in the cupboard.", "Unsubscribe from one shop's emails.", "Find one subscription to cancel or pause.", "Take a packed lunch instead of buying one.",
+    "Sell or give away one thing you don't use.", "Walk instead of a short drive or bus ride.", "Check one bill for a better deal.", "Have a free evening in: a film, a game or a walk.", "Make your coffee at home today.",
+    "Put your loose change in your savings jar.", "Write a list before you shop, and stick to it.", "Swap a shop-bought treat for a homemade one.", "Borrow something instead of buying it.", "Switch off lights and plugs you're not using.",
+    "Plan next week's meals.", "Return something you don't need.", "Hide one shopping app on your phone for a week.", "Leave the card at home and take only what you need.", "Look at your savings total and say well done."];
+  let st = A.store.get(KEY), busy = false;
 
   const th = A.store.get("ss.theme") || ""; if (th) document.documentElement.dataset.theme = th; $("#theme").value = th;
   $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
 
+  // ---------- art ----------
+  function deco(kind, x, y, r, col, cls) {
+    const k = `stroke="#0E2E33" stroke-width="${Math.max(1, r / 7)}" stroke-linejoin="round"`;
+    const g = s => `<g class="${cls || ""}" transform="translate(${x} ${y})">${s}</g>`;
+    if (kind === "golden") { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r * 1.1; p.push((Math.cos(a) * rr).toFixed(1) + "," + (Math.sin(a) * rr).toFixed(1)); } return g(`<polygon points="${p.join(" ")}" fill="#E3A93C" ${k}/>`); }
+    if (kind === "double") return g(`<rect x="${-r * .8}" y="${-r * .6}" width="${r * 1.6}" height="${r * 1.3}" rx="${r * .15}" fill="${col}" ${k}/><path d="M0 ${-r * .6}v${r * 1.3}M${-r * .8} 0h${r * 1.6}" stroke="#E3A93C" stroke-width="${r / 4}"/><path d="M0 ${-r * .6}c${-r * .7} ${-r * .7} ${-r * .9} 0 0 0c${r * .7} ${-r * .7} ${r * .9} 0 0 0" fill="#E3A93C" ${k}/>`);
+    if (kind === "big") return g(`<path d="M${-r * .8} ${r * .6}c0-${r * .3} ${r * .2}-${r * .4} ${r * .2}-${r * .9}a${r * .6} ${r * .6} 0 0 1 ${r * 1.2} 0c0 ${r * .5} ${r * .2} ${r * .6} ${r * .2} ${r * .9}z" fill="#E3A93C" ${k}/><circle cy="${r * .8}" r="${r * .22}" fill="#0E2E33"/>`);
+    if (kind === "off") return g(`<path d="M0 ${-r}V${r}M${-r * .87} ${-r * .5}L${r * .87} ${r * .5}M${-r * .87} ${r * .5}L${r * .87} ${-r * .5}" stroke="#F7F3EA" stroke-width="${r / 4}" stroke-linecap="round"/>`);
+    const rr = kind === "little" ? r * .7 : r * .9;
+    return g(`<circle r="${rr}" fill="${col}" ${k}/><circle cx="${-rr * .35}" cy="${-rr * .35}" r="${rr * .22}" fill="#fff" opacity=".7"/><rect x="${-rr * .25}" y="${-rr - r * .25}" width="${rr * .5}" height="${r * .3}" fill="#E3A93C" ${k}/>`);
+  }
+  function spots(n) {
+    let R = 1; while (R * (R + 1) / 2 < n) R++;
+    const out = []; let left = n;
+    for (let row = 0; row < R && left > 0; row++) {
+      const count = Math.min(row + 1, left); left -= count;
+      const y = 62 + row * (232 / Math.max(1, R - 1 || 1));
+      const w = 250 * (y - 30) / 280;
+      for (let j = 0; j < count; j++) out.push({ x: 150 + (count === 1 ? 0 : (j / (count - 1) - .5) * w * .82), y });
+    }
+    return out;
+  }
+  function treeSVG(opts) {
+    const sp = spots(st.len), r = st.len > 40 ? 6.5 : 11;
+    const placed = {}; st.opened.forEach(o => { if (o.slot != null) placed[o.slot] = o; });
+    let s = `<svg class="tree" viewBox="0 0 300 340" role="img" aria-label="Your tree with ${Object.keys(placed).length} decorations">
+      <rect x="132" y="300" width="36" height="30" fill="#7A5232" stroke="#0E2E33" stroke-width="2"/>
+      <path d="M150 22 L282 306 H18 Z" fill="#2E6B4A" stroke="#0E2E33" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M150 22 L210 150 H90 Z M150 110 L250 306 H50 Z" fill="#357B55" opacity=".6"/>`;
+    sp.forEach((p, i) => {
+      const o = placed[i];
+      if (o) s += deco(KIND(st.mults[o.i]), p.x, p.y, r, COLS[o.i % COLS.length], opts && opts.justSlot === i ? "new" : "");
+      else s += `<circle class="spot${opts && opts.placing ? " free" : ""}" data-slot="${i}" cx="${p.x}" cy="${p.y}" r="${r}" ${opts && opts.placing ? `tabindex="0" role="button" aria-label="Hang it here"` : ""}/>` +
+        (opts && opts.placing ? `<circle class="hit" data-slot="${i}" cx="${p.x}" cy="${p.y}" r="${r * 1.45}" fill="transparent" style="cursor:pointer"/>` : "");
+    });
+    return s + "</svg>";
+  }
+
+  // ---------- setup ----------
   function readSetup() {
     const step = Number($("#step").value), g = A.parseNum($("#goal").value), c = A.parseNum($("#cap").value);
     return { step, goalRaw: g, len: Number($("#len").value), start: $("#start").value || E.todayISO(), cap: isFinite(c) && c > 0 ? E.roundTo(c, step) : null };
@@ -113,103 +179,178 @@
     if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
     const goal = E.roundTo(s.goalRaw, s.step) || s.step;
     const end = E.addDays(s.start, s.len - 1);
-    const t = E.createChallenge({ game: "countdown", goal, step: s.step, cap: s.cap, start: s.start, end, seed: "preview", wanted: TABLE });
-    let rp = E.remainingPlan(t), capNote = "", cap = s.cap;
-    if (!rp.ok) { cap = rp.minCap; t.cap = cap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, ${s.len} doors can't reach ${A.num(goal)}. We'll use <b>${A.num(cap)}</b> as your limit instead.</p>`; rp = E.remainingPlan(t); }
-    const usual = E.roundTo(goal / s.len, s.step);
-    const biggest = Math.max(...Object.values(rp.byDay));
+    const mults = E.balancedMultiset(s.len, TABLE(s.len));
+    let pl = E.plan(mults, goal, s.step, s.cap), cap = s.cap, capNote = "";
+    if (!pl.ok) { cap = pl.minCap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, ${s.len} doors can't reach ${A.num(goal)}. We'll use <b>${A.num(cap)}</b> as your limit instead.</p>`; pl = E.plan(mults, goal, s.step, cap); }
+    const usual = E.roundTo(goal / s.len, s.step), biggest = Math.max(...pl.amounts);
     p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over <b>${s.len} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
-      <p style="margin:0 0 6px">A normal door asks for about <b>${A.num(usual)}</b>. Little days are half that, big days one and a half times, doubles twice. A few doors are days off.</p>
-      <p style="margin:0">The most any one door can ask for is <b>${A.num(biggest)}</b> (a golden door).</p>
-      ${goal / s.len < s.step ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for ${s.len} doors, so some doors will ask for 0. You'll still reach your goal.</p>` : ""}${capNote}`;
+      <p style="margin:0 0 6px">A normal door asks for about <b>${A.num(usual)}</b>. Little days are half, big days one and a half, doubles twice, and a few doors are days off.</p>
+      <p style="margin:0">The most any door can ask for is <b>${A.num(biggest)}</b> (a golden door).</p>
+      ${goal / s.len < s.step ? `<p class="banner" style="margin:8px 0 0">That's a small goal for ${s.len} doors, so some doors will ask for 0. You'll still reach your goal.</p>` : ""}${capNote}`;
     $("#startBtn").disabled = false;
     return { ...s, goal, end, cap };
   }
   ["goal", "len", "start", "step", "cap"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
   $("#startBtn").onclick = () => {
     const s = previewSetup(); if (!s) return;
-    const seed = E.newSeed();
-    st = E.createChallenge({ game: "countdown", goal: s.goal, step: s.step, cap: s.cap, start: s.start, end: s.end, seed, wanted: TABLE });
-    st.positions = E.shuffle([...Array(s.len).keys()], E.rng(seed + ":pos"));
-    st.meta = { created: E.todayISO(), lastBackup: E.todayISO() };
+    const seed = E.newSeed(), r = E.rng(seed);
+    const mults = E.shuffle(E.balancedMultiset(s.len, TABLE(s.len)), r);
+    const dareDoors = E.shuffle([...Array(s.len).keys()], r).slice(0, Math.max(3, Math.round(s.len / 5)));
+    const dareOrder = E.shuffle([...Array(DARES.length).keys()], r);
+    const dares = {}; dareDoors.forEach((d, j) => dares[d] = dareOrder[j % DARES.length]);
+    st = { v: 2, game: "countdown", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, seed, mults,
+      positions: E.shuffle([...Array(s.len).keys()], E.rng(seed + ":pos")), dares, opened: [], extras: [], daresDone: [], meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
     save(); render(); window.scrollTo(0, 0);
   };
   $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "countdown" }, null); };
 
+  // ---------- helpers ----------
   function save() { A.store.set(KEY, st); }
-  function todayIdx() { return E.dayIndex(st.start, E.todayISO()); }
-  function planNow() { let rp = E.remainingPlan(st); if (!rp.ok) { rp.raised = rp.minCap; const t = { ...st, cap: rp.minCap }; rp = { ...E.remainingPlan(t), raised: rp.minCap }; } return rp; }
-
-  let openAnim = null;
-  function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
-    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
-    const sv = E.savedSoFar(st), n = st.mults.length, opened = Object.keys(st.log).length;
-    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(Math.max(0, st.goal - sv)); $("#sDoors").textContent = n - opened;
-    $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
-    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(st.end)}`;
-    const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
-    const lb = st.meta && st.meta.lastBackup;
-    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && opened) { const b = document.createElement("div"); b.className = "banner"; b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe."; hs.appendChild(b); }
-    renderReveal(); renderDoors();
+  function saved() { return Math.round((st.opened.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
+  const isOpen = i => st.opened.some(o => o.i === i) || (st.pending && st.pending.i === i);
+  function amountFor(i) {
+    const rest = [...Array(st.len).keys()].filter(j => j !== i && !st.opened.some(o => o.i === j));
+    const target = Math.max(0, E.roundTo(st.goal - saved(), st.step));
+    if (!rest.length) return { a: target, raised: null };
+    const mults = [st.mults[i]].concat(rest.map(j => st.mults[j]));
+    let pl = E.plan(mults, target, st.step, st.cap), raised = null;
+    if (!pl.ok) { raised = pl.minCap; pl = E.plan(mults, target, st.step, pl.minCap); }
+    return { a: pl.amounts[0] || 0, raised };
   }
-  function firstOpenable() { const t = todayIdx(); for (let i = 0; i <= Math.min(t, st.mults.length - 1); i++) if (!(i in st.log)) return i; return -1; }
-  function renderReveal() {
-    const R = $("#reveal"), sv = E.savedSoFar(st);
-    const all = Object.keys(st.log).length >= st.mults.length;
-    if (all || sv >= st.goal) {
-      R.innerHTML = sv >= st.goal ? `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(sv)}</b>. Every door is open.</p><p class="hint">Tap Settings to start a new countdown.</p>`
-        : `<p class="amount">All doors open</p><p>You're <b>${A.num(st.goal - sv)}</b> short because some days were saved differently. Add it under <b>Saved some extra</b> when you're ready.</p>`; return;
-    }
-    if (st.pending != null) {
-      const i = st.pending, rp = planNow(), a = rp.byDay[i], m = st.mults[i];
-      R.innerHTML = `<p class="cap" style="margin:0">Door ${i + 1} · ${A.niceDate(E.addDays(st.start, i))}</p>
-        <p style="margin:4px 0 0;font-weight:700;color:${m >= 3 ? "#B57A12" : "inherit"}">${NAME(m)}${m >= 3 ? " ★" : ""}</p>
-        <p class="amount" style="margin:4px 0">${a > 0 ? "Save " + A.num(a) : "Nothing today"}</p>
-        ${rp.raised ? `<p class="banner" style="text-align:left">To still finish on time, the doors left need up to <b>${A.num(rp.raised)}</b>, more than your limit. Change it in Settings any time.</p>` : ""}
-        <button class="wide" id="did">${a > 0 ? "I saved it" : "OK"}</button>
-        ${a > 0 ? `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
-          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
-          <p class="hint">No problem. The doors still shut adjust so you still reach your goal.</p></details>` : ""}`;
-      $("#did").onclick = () => confirm(i, a);
-      const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(i, E.roundTo(v, st.step)); };
-      return;
-    }
-    const f = firstOpenable(), t = todayIdx();
-    if (f < 0) {
-      R.innerHTML = t < 0 ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then to open door 1.</p>` : `<p class="amount">Done for today</p><p>Door ${t + 2} opens tomorrow.</p>`; return;
-    }
-    const waiting = Math.min(t, st.mults.length - 1) + 1 - Object.keys(st.log).filter(k => Number(k) <= t).length;
-    R.innerHTML = `<p class="amount" style="font-size:28px;line-height:36px">Door ${f + 1} is ready</p><p style="margin:0">${waiting > 1 ? `<b>${waiting} doors are waiting</b>. Open them one at a time.` : "Find it below and tap it to open."}</p>`;
+  function due() { return Math.max(0, Math.min(st.len, E.dayIndex(st.start, E.todayISO()) + 1) - st.opened.length); }
+
+  // ---------- render ----------
+  function render() {
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; $("#streak").innerHTML = ""; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
+    const s = saved();
+    $("#sSaved").textContent = A.num(s); $("#sLeft").textContent = A.num(Math.max(0, st.goal - s)); $("#sDoors").textContent = st.len - st.opened.length;
+    $("#prog").style.width = Math.min(100, s / st.goal * 100) + "%";
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(E.addDays(st.start, st.len - 1))}`;
+    const n = F.streak(st.opened.map(o => o.at).filter(Boolean)); $("#streak").innerHTML = n > 1 ? F.flameSVG(n) : "";
+    const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
+    const nb = F.backupNudge(st.meta, st.opened.length, openCode); if (nb) hs.appendChild(nb);
+    renderToday(); renderTree(); renderDoors(); renderLog();
+  }
+  function renderTree(justSlot) {
+    const placing = st.opened.find(o => o.slot == null && o.placed === false);
+    const n = st.opened.filter(o => o.slot != null).length;
+    $("#treeCap").textContent = placing ? "Tap a glowing spot to hang it" : `Your tree · ${n} of ${st.len} decorations`;
+    $("#tree").innerHTML = treeSVG({ placing: !!placing, justSlot });
+    if (placing) $("#tree").querySelectorAll(".spot.free,.hit").forEach(c => { const go = () => place(placing, Number(c.dataset.slot)); c.onclick = go; c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
   }
   function renderDoors() {
-    const D = $("#doors"); D.innerHTML = "";
-    const f = E.savedSoFar(st) >= st.goal ? -1 : firstOpenable(), t = todayIdx();
-    for (const i of st.positions) {
-      const isOpen = i in st.log, m = st.mults[i];
-      const cls = ["door"]; if (isOpen || st.pending === i) cls.push("open"); if (m >= 3 && isOpen) cls.push("gold");
-      if (i === f && st.pending == null) cls.push("today", "ready"); if (i > t) cls.push("later");
-      const inside = isOpen ? `<b>${A.num(st.log[i])}</b><span>${NAME(m).replace(" day", "").replace(" door", "")}</span>` : "";
-      D.insertAdjacentHTML("beforeend", `<button class="${cls.join(" ")}" data-i="${i}" aria-label="Door ${i + 1}${isOpen ? ", saved " + A.num(st.log[i]) : i === f ? ", ready to open" : i > t ? ", not yet" : ""}" ${i === f && st.pending == null ? "" : "tabindex='-1'"}><span class="inside">${inside}</span><span class="front">${i + 1}</span></button>`);
-    }
-    D.querySelectorAll(".door.ready").forEach(b => b.onclick = () => {
-      const i = Number(b.dataset.i); st.pending = i; save(); b.classList.add("open"); b.classList.remove("today");
-      setTimeout(() => { renderReveal(); renderDoors(); $("#reveal").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }); }, 380);
-    });
-    D.querySelectorAll(".door:not(.ready)").forEach(b => b.onclick = () => { const i = Number(b.dataset.i); if (i in st.log) return; A.toast(i > t ? `Door ${i + 1} opens on ${A.niceDate(E.addDays(st.start, i))}.` : `Open door ${f + 1} first.`); });
+    const can = due() > 0 && !st.pending && !st.opened.some(o => o.placed === false) && st.opened.length < st.len;
+    $("#doorHint").textContent = can ? "Pick any door. They're all mixed up." : st.opened.length >= st.len ? "Every door is open." : "Each open door shows the decoration that was behind it.";
+    $("#doors").innerHTML = st.positions.map(i => {
+      const open = isOpen(i), k = KIND(st.mults[i]);
+      return `<button class="door${open ? " open" : ""}${can && !open ? " pick" : ""}" data-i="${i}" ${can && !open ? "" : "disabled"} aria-label="Door ${i + 1}${open ? ", open: " + KNAME[k] : ""}">
+        <span class="inside">${open ? `<svg viewBox="-14 -14 28 28">${deco(k, 0, 0, 10, COLS[i % COLS.length]).replace(/#F7F3EA/g, k === "off" ? "#1C6A72" : "#F7F3EA")}</svg>` : ""}</span><span class="front">${i + 1}</span></button>`;
+    }).join("");
+    $("#doors").querySelectorAll(".door.pick").forEach(b => b.onclick = () => openDoor(Number(b.dataset.i), b));
   }
-  function confirm(i, a) { E.record(st, i, a); delete st.pending; save(); A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged."); render(); }
-
-  $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } E.addExtra(st, E.todayISO(), v); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
-  $("#setBtn").onclick = () => { $("#capEdit").value = st.cap || ""; $("#capEditInfo").textContent = `Right now the biggest door left would ask for ${A.num(Math.max(0, ...Object.values(planNow().byDay)))}.`; $("#settings").showModal(); };
+  function renderToday() {
+    const P = $("#todayPanel");
+    const placing = st.opened.find(o => o.placed === false);
+    if (st.pending) return renderPending();
+    if (placing) {
+      const k = KIND(st.mults[placing.i]);
+      P.innerHTML = `<div class="evicon"><svg viewBox="-14 -14 28 28">${deco(k, 0, 0, 10, COLS[placing.i % COLS.length]).replace(/#F7F3EA/g, k === "off" ? "#1C6A72" : "#F7F3EA")}</svg></div>
+        <p class="amount" style="font-size:24px;line-height:30px">Hang ${DNAME[k]} on your tree</p><p style="margin:0">Tap any glowing spot on the tree below.</p>`;
+      return;
+    }
+    const open = st.opened.filter(o => st.dares[o.i] != null && !st.daresDone.includes(o.i) && !o.dareSkipped);
+    if (open.length) {
+      const o = open[open.length - 1];
+      P.innerHTML = `<p class="cap" style="margin:0">Behind door ${o.i + 1} there was also a dare</p><div class="dare"><b>Little dare (optional)</b><p style="margin:6px 0 10px">${DARES[st.dares[o.i]]}</p>
+        <div class="row"><button id="dareYes">I did it</button><button class="ghost" id="dareLater">Not this time</button></div>
+        <p class="hint">Dares earn stars. They don't change what you save.</p></div>`;
+      $("#dareYes").onclick = async () => { st.daresDone.push(o.i); save(); render(); await F.celebrate({ kicker: "Dare done", art: deco("golden", 0, 0, 10).replace("<g", '<svg viewBox="-14 -14 28 28"><g') + "</svg>", title: "A star for you", body: `${st.daresDone.length} dare${st.daresDone.length > 1 ? "s" : ""} done so far.` }); };
+      $("#dareLater").onclick = () => { o.dareSkipped = true; save(); render(); };
+      return;
+    }
+    if (st.opened.length >= st.len) {
+      const short = Math.max(0, st.goal - saved());
+      P.innerHTML = `<p class="amount">Countdown complete!</p><p>Every door is open and your tree is finished. You saved <b>${A.num(saved())}</b> and earned <b>${st.daresDone.length}</b> star${st.daresDone.length === 1 ? "" : "s"}.</p>
+        ${short > 0 ? `<p class="banner" style="text-align:left">You're <b>${A.num(short)}</b> short because some days were saved differently. Add it with <b>Saved some extra</b> when you're ready.</p>` : ""}`;
+      return;
+    }
+    const d = due();
+    if (d <= 0) {
+      const later = E.dayIndex(E.todayISO(), st.start) > 0;
+      const goldLeft = st.mults.filter((m, i) => m >= 3 && !isOpen(i)).length;
+      P.innerHTML = later ? `<p class="amount" style="font-size:28px">Starts ${A.niceDate(st.start)}</p><p>Come back then to open your first door.</p>`
+        : `<p class="amount" style="font-size:28px">Done for today</p><p>Tomorrow you open another door.</p><p class="teaser">${goldLeft ? `${goldLeft} golden door${goldLeft > 1 ? "s are" : " is"} still hiding somewhere.` : "Both golden doors are found."} ${st.len - st.opened.length} doors to go.</p>`;
+      return;
+    }
+    P.innerHTML = `<p class="amount" style="font-size:28px">${d > 1 ? d + " doors to open" : "Pick today's door"}</p>
+      <p style="margin:0">${d > 1 ? `You missed ${d - 1} day${d > 2 ? "s" : ""}. Open them one at a time.` : "Choose any door below. Each one hides an amount and a decoration."}</p>`;
+  }
+  function openDoor(i, btn) {
+    if (busy) return;
+    const { a, raised } = amountFor(i);
+    st.pending = { i, a: st.mults[i] === 0 ? 0 : a, d: E.addDays(st.start, st.opened.length), raised }; save();
+    if (btn && !F.reduced()) { busy = true; btn.classList.add("chosen"); setTimeout(() => { busy = false; render(); $("#todayPanel").scrollIntoView({ behavior: "smooth", block: "start" }); }, 520); }
+    else { render(); $("#todayPanel").scrollIntoView({ block: "start" }); }
+  }
+  function renderPending() {
+    const P = $("#todayPanel"), p = st.pending, k = KIND(st.mults[p.i]), zero = p.a === 0;
+    P.innerHTML = `<div class="evicon"><svg viewBox="-14 -14 28 28">${deco(k, 0, 0, 10, COLS[p.i % COLS.length]).replace(/#F7F3EA/g, k === "off" ? "#1C6A72" : "#F7F3EA")}</svg></div>
+      <p class="cap" style="margin:0">Door ${p.i + 1} · ${A.niceDate(p.d)}</p>
+      <p style="margin:2px 0 0;font-weight:700">${KNAME[k]}${k === "golden" ? "!" : ""}</p>
+      <p class="amount" style="margin:4px 0">${zero ? "Nothing to save" : "Save " + A.num(p.a)}</p>
+      ${p.raised ? `<p class="banner" style="text-align:left">To finish on time, the doors left need up to <b>${A.num(p.raised)}</b> a day, more than your limit. You can change it in Settings.</p>` : ""}
+      <button class="wide" id="did">${zero ? "OK" : "I saved it"}</button>
+      ${zero ? "" : `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+        <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(p.a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+        <p class="hint">No problem. The doors still shut adjust so you still reach your goal.</p></details>`}`;
+    $("#did").onclick = () => confirm(p.a);
+    const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(E.roundTo(v, st.step)); };
+    if (k === "golden" && !p.seen) { p.seen = 1; save(); F.burst(P.querySelector(".evicon")); }
+  }
+  function confirm(a) {
+    const p = st.pending; if (!p) return;
+    st.opened.push({ i: p.i, d: p.d, a, at: E.todayISO(), slot: null, placed: false });
+    delete st.pending; save(); render();
+    A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.");
+    $("#treePanel").scrollIntoView({ behavior: F.reduced() ? "auto" : "smooth", block: "center" });
+  }
+  function place(o, slot) {
+    o.slot = slot; o.placed = true; save();
+    render(); renderTree(slot);
+    const done = st.opened.filter(x => x.slot != null).length;
+    if (done === st.len) F.celebrate({ kicker: "Every door open", art: deco("golden", 0, 0, 10).replace("<g", '<svg viewBox="-14 -14 28 28"><g') + "</svg>", title: "Your tree is finished", body: `You saved ${A.num(saved())}.`, button: "Beautiful" });
+    else if (st.dares[o.i] == null) F.burst($("#tree svg"), ["#E3A93C", "#FFFDF9", "#85CED1"]);
+  }
+  function renderLog() {
+    const rows = st.opened.map((d, j) => `<tr><td>${j + 1} · ${A.niceDate(d.d)}</td><td>${d.i + 1} · ${KNAME[KIND(st.mults[d.i])]}</td><td>${A.num(d.a)}</td></tr>`);
+    st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
+    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Pick a door above.</td></tr>";
+  }
+  function openCol() {
+    const counts = {}; st.opened.forEach(o => { const k = KIND(st.mults[o.i]); counts[k] = (counts[k] || 0) + 1; });
+    const kinds = ["golden", "double", "big", "normal", "little", "off"];
+    const art = k => `<svg viewBox="-14 -14 28 28">${deco(k, 0, 0, 10, "#C14A38").replace(/#F7F3EA/g, k === "off" ? "#1C6A72" : "#F7F3EA")}</svg>`;
+    const totals = {}; st.mults.forEach(m => { const k = KIND(m); totals[k] = (totals[k] || 0) + 1; });
+    const dareList = Object.keys(st.dares).map(Number).filter(i => st.opened.some(o => o.i === i)).map(i => `<li${st.daresDone.includes(i) ? "" : ' class="muted"'}>${st.daresDone.includes(i) ? "★ " : ""}${DARES[st.dares[i]]}</li>`).join("");
+    F.sheet("Stars and dares", `<p class="cap" style="margin:0">Stars</p><p class="amount" style="margin:0 0 6px">★ ${st.daresDone.length}</p>
+      <p class="hint">About one door in five hides a little dare. Do it, tap "I did it", and earn a star.</p>
+      ${dareList ? `<ul style="padding-left:18px">${dareList}</ul>` : "<p class='muted'>No dares found yet.</p>"}
+      <h2>Decorations found</h2><div class="collect">${kinds.map(k => `<div class="it${counts[k] ? "" : " no"}">${art(k)}<b>${counts[k] || 0} of ${totals[k] || 0}</b>${KNAME[k]}</div>`).join("")}</div>`);
+  }
+  $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } st.extras.push({ d: E.todayISO(), a: E.roundTo(v, st.step) }); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
+  $("#colBtn").onclick = openCol;
+  $("#setBtn").onclick = () => { $("#capEdit").value = st.cap ? st.cap : ""; $("#settings").showModal(); };
   $("#setClose").onclick = () => $("#settings").close();
-  $("#capSave").onclick = () => { const v = A.parseNum($("#capEdit").value); st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null; save(); $("#settings").close(); render(); A.toast("Saved."); };
-  $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
+  $("#capSave").onclick = () => { const v = A.parseNum($("#capEdit").value); st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null; if (st.pending) { const r = amountFor(st.pending.i); if (st.mults[st.pending.i] > 0) st.pending.a = r.a; st.pending.raised = r.raised; } save(); $("#settings").close(); render(); A.toast("Saved."); };
+  $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start a new countdown"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
   const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
-  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
+  function openCode() { codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); }); }
+  F.backupBlock($("#settings"), openCode);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st && !busy) render(); });
   render();
   A.registerSW("../sw.js");
+  window.__cd = { get st() { return st; } };
 })();
 </script>
 </body>
