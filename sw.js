@@ -1,5 +1,5 @@
 /* Savings Surprise offline support: cache the games after the first visit. */
-const CACHE = "ss-v1";
+const CACHE = "ss-v2";
 const SHELL = ["./core/engine.js", "./core/app.js", "./core/app.css"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
