@@ -7,40 +7,45 @@
 <meta name="robots" content="noindex">
 <title>Weather Forecast Saver · Savings Surprise</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="../core/app.css">
 <style>
-  .month{margin-top:14px}
-  .month h3{font-size:15px;margin:0 0 6px}
-  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-  .cal .dow{font-size:11px;text-align:center;color:var(--muted);font-weight:600}
-  .day{min-width:0;min-height:0;aspect-ratio:1;border-radius:8px;border:1.5px solid var(--line);background:var(--card);padding:0;min-height:40px;position:relative;display:flex;align-items:center;justify-content:center;color:var(--fg);font:600 13px var(--font);cursor:default}
-  button.day{background:var(--card)!important;color:var(--fg)!important;border-color:var(--line)!important}
-  button.day.cloud{background:var(--wash)!important;border-color:var(--ink-2)!important}
-  button.day.ready{border-color:var(--coral)!important}
-  .day .d{position:absolute;top:2px;left:4px;font-size:10px;color:var(--muted);font-weight:500}
-  .day svg{width:62%;height:62%;margin-top:6px}
-  .day.cloud{background:var(--wash);border-color:var(--ink-2)}
-  .day.cloud::after{content:"";position:absolute;inset:22% 14% 18%;border-radius:999px;background:var(--line)}
-  .day.ready{border-color:var(--coral);border-width:3px;cursor:pointer;animation:pulse 1.6s ease-in-out infinite}
-  @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(193,74,56,.3)}}
-  .day.out{visibility:hidden}
+  .fc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+  .fc button{flex-direction:column;gap:2px;border-radius:16px;padding:8px 4px;background:var(--card)!important;color:var(--fg)!important;border:2px solid var(--line)!important;min-height:150px;min-width:0;font-weight:500}
+  .fc button svg{width:54px;height:54px}
+  .fc button b{font-size:18px}
+  .fc button .lt{font-size:12px;color:var(--muted)}
+  .fc button .gr{font-size:11px;color:var(--fg);background:var(--wash);border-radius:999px;padding:1px 8px;margin-top:2px}
+  .fc button.new{animation:sslift .45s ease}
   .wx{width:84px;height:84px;margin:4px auto 0}
   .wx svg{width:100%;height:100%}
-  .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;margin-top:8px}
-  .tally span{display:inline-flex;align-items:center;gap:4px}
-  .tally svg{width:22px;height:22px}
+  .garden{display:grid;gap:8px;margin:10px auto 0;max-width:420px;padding:12px;border-radius:16px;background:linear-gradient(#CFEDEE,#CFEDEE 18%,#B9DDB0 18%);border:2px solid #0E2E33}
+  .plot{aspect-ratio:3/4;border-radius:12px;background:#F6EEDC;border:2px solid #0E2E33;display:flex;align-items:flex-end;justify-content:center;padding:0;min-height:0;min-width:0;color:#0E2E33;position:relative;overflow:hidden}
+  .plot::before{content:"";position:absolute;left:0;right:0;bottom:0;height:20%;background:#8A5B3B}
+  .plot:disabled{opacity:1}
+  .plot .st{color:#0E2E33!important}
+  .plot svg{width:78%;height:auto;position:relative;margin-bottom:9%}
+  .plot.target{cursor:pointer;box-shadow:0 0 0 3px #E3A93C;animation:glow 1.4s ease-in-out infinite}
+  @keyframes glow{50%{box-shadow:0 0 0 6px rgba(227,169,60,.5)}}
+  .plot .st{position:absolute;top:4px;right:6px;font-size:11px;font-weight:700;color:#FFFDF9;z-index:1}
+  .plot.grow svg{animation:grow .6s ease}
+  @keyframes grow{0%{transform:scaleY(.7);transform-origin:bottom}100%{transform:none}}
+  .plot.snowy{background:#E8F1F2}
+  .plot.snowy::before{background:#D3E3E5}
+  .magic svg{filter:hue-rotate(250deg) saturate(1.6)}
   .amount{font-size:40px;font-weight:700;line-height:48px}
+  .snowmen{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:13px;align-items:center}
+  .snowmen svg{width:22px;height:22px}
 </style>
 </head>
 <body>
 <main>
-  <p class="cap" style="margin:0">Savings Surprise</p>
+  <div class="ss-top"><p class="cap" style="margin:0">Savings Surprise</p><span id="streak"></span></div>
   <h1>Weather Forecast Saver</h1>
 
   <section id="setup" hidden>
-    <p>Every day has a hidden forecast, and the weather sets what you save: sunny is small, cloudy is normal, rain is a bit more, a storm is double, snow is a day off and a rainbow is the rare big one. The season is balanced, so you reach your goal on the last day.</p>
+    <p>A savings season and a garden to grow. Each day you see the next three forecasts and choose one for today. Sunny is small, cloudy is normal, rain is a bit more, a storm is double, snow is a day off and a rainbow is the rare big one. Then you use that weather on your garden. Sun grows sunflowers, rain grows tomatoes, storms grow mighty oaks, and a rainbow brings a magic flower. The season is balanced, so whatever you choose, you reach your goal on the last day.</p>
     <div class="panel">
       <label for="goal">How much do you want to save?</label>
       <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 300">
@@ -55,8 +60,8 @@
       <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
     </div>
     <div class="panel wash" id="preview" aria-live="polite"></div>
-    <button class="wide" id="startBtn">Start my forecast</button>
-    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+    <button class="wide" id="startBtn">Start my season</button>
+    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
   </section>
 
   <section id="play" hidden>
@@ -65,49 +70,59 @@
       <div class="stats">
         <div><b id="sSaved">0</b><span class="cap">saved</span></div>
         <div><b id="sLeft">0</b><span class="cap">to go</span></div>
-        <div><b id="sDoors">0</b><span class="cap">days left</span></div>
+        <div><b id="sDays">0</b><span class="cap">days left</span></div>
       </div>
       <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
       <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
     </div>
-    <div class="panel center" id="reveal"></div>
-    <div class="panel">
-      <h2 style="margin-top:0">Your season</h2>
-      <div class="tally" id="tally"></div>
-      <div id="doors"></div>
+    <div class="panel center" id="todayPanel"></div>
+    <div class="panel center">
+      <p class="cap" style="margin:0" id="gardenCap">Your garden</p>
+      <div class="garden" id="garden"></div>
+      <div class="snowmen" id="snowmen"></div>
     </div>
     <div class="panel">
       <h2 style="margin-top:0">Saved some extra?</h2>
       <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
       <p class="hint">Extra money comes off what's left, so the days ahead get a little smaller.</p>
     </div>
+    <details class="panel">
+      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
+      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Weather</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
+    </details>
   </section>
 </main>
-<nav class="bar" id="bar" hidden><button id="codeBtn">Save code</button><button id="setBtn">Settings</button></nav>
+
+<nav class="bar" id="bar" hidden>
+  <button id="colBtn">Garden journal</button>
+  <button id="setBtn">Settings</button>
+</nav>
+
 <dialog id="settings"><div class="in">
   <h2 style="margin-top:0">Settings</h2>
   <label for="capEdit">Biggest amount for any one day</label>
-  <input id="capEdit" inputmode="decimal" placeholder="No limit"><div class="hint" id="capEditInfo"></div>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit">
   <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
   <h2>Theme</h2>
   <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
   <h2>Start again</h2>
-  <p class="hint">This deletes the current forecast on this device. Save your code first if you might want it back.</p>
-  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
+  <p class="hint">This deletes the current season on this device. Get your backup code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start a new season</button>
 </div></dialog>
 
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
 <script>
 (function () {
   "use strict";
-  const E = SSEngine, A = SSApp, $ = A.$;
-  const KEY = "ss.weather.v1", TITLE = "Weather Forecast Saver";
+  const E = SSEngine, A = SSApp, F = SSFun, $ = A.$;
+  const KEY = "ss.weather.v2", TITLE = "Weather Forecast Saver";
   // rainbow 3 pairs with two snows, storm 2 with one snow, rain 1.5 with sun 0.5 (sum stays exact)
   const TABLE = d => { const rb = Math.max(1, Math.round(d * 0.035)), sm = Math.round(d * 0.1), rn = Math.round(d * 0.2); return [{ m: 3, n: rb }, { m: 2, n: sm }, { m: 1.5, n: rn }, { m: 0.5, n: rn }, { m: 0, n: 2 * rb + sm }]; };
   const WX = m => m >= 3 ? "rainbow" : m >= 2 ? "storm" : m > 1 ? "rainy" : m === 1 ? "cloudy" : m > 0 ? "sunny" : "snow";
   const NAMES = { sunny: "Sunny", cloudy: "Cloudy", rainy: "Rainy", storm: "Storm", snow: "Snow day", rainbow: "Rainbow" };
-  const NOTE = { sunny: "A light day: half your usual.", cloudy: "Your usual amount.", rainy: "A bit more today: one and a half times.", storm: "Batten down: double today.", snow: "A day off. Nothing to save.", rainbow: "A rare rainbow! Three times today." };
+  const GROWS = { sunny: "Sunflowers love it", rainy: "Tomatoes love it", storm: "Oaks love it", cloudy: "Helps everything a little", snow: "Garden rests", rainbow: "Magic flower" };
   const ICON = {
     sunny: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="9" fill="#E3A93C" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.5 11.5l3.5 3.5M33 33l3.5 3.5M36.5 11.5 33 15M15 33l-3.5 3.5"/></g></svg>',
     cloudy: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 36h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -116,139 +131,206 @@
     snow: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 28h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g fill="currentColor"><circle cx="17" cy="35" r="2"/><circle cx="25" cy="38" r="2"/><circle cx="33" cy="35" r="2"/></g></svg>',
     rainbow: '<svg viewBox="0 0 48 48" fill="none"><path d="M6 34a18 18 0 0 1 36 0" stroke="#C14A38" stroke-width="4" stroke-linecap="round"/><path d="M11 34a13 13 0 0 1 26 0" stroke="#E3A93C" stroke-width="4" stroke-linecap="round"/><path d="M16 34a8 8 0 0 1 16 0" stroke="#85CED1" stroke-width="4" stroke-linecap="round"/><path d="M4 34a20 20 0 0 1 40 0M20 34a4 4 0 0 1 8 0" stroke="currentColor" stroke-width="1.5"/></svg>'
   };
-  const NAME = m => NAMES[WX(m)];
-  let st = A.store.get(KEY);
+  const PLANT_SVG = {"sunflower-1": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><ellipse cx=\"17\" cy=\"45\" rx=\"4\" ry=\"3\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.8\"/></svg>", "sunflower-2": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50v-12\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 42c-5 0-7-3-7-5 3 0 7 2 7 5z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg>", "sunflower-3": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 38c-6 0-8-4-8-6 4 0 8 2 8 6zM17 44c6 0 8-3 8-5-4 0-8 2-8 5z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"17\" cy=\"23\" r=\"4\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.8\"/></svg>", "sunflower-4": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V24\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 38c-6 0-8-4-8-6 4 0 8 2 8 6zM17 44c6 0 8-3 8-5-4 0-8 2-8 5z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><g stroke=\"currentColor\" stroke-width=\"1.5\"><ellipse cx=\"17\" cy=\"13\" rx=\"3.5\" ry=\"6\" fill=\"#E3A93C\"/><ellipse cx=\"17\" cy=\"13\" rx=\"6\" ry=\"3.5\" fill=\"#E3A93C\"/></g><circle cx=\"17\" cy=\"13\" r=\"3.4\" fill=\"#0E2E33\"/></svg>", "sunflower-5": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V22\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M17 38c-6 0-8-4-8-6 4 0 8 2 8 6zM17 44c6 0 8-3 8-5-4 0-8 2-8 5z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><g stroke=\"currentColor\" stroke-width=\"1.5\"><ellipse cx=\"17\" cy=\"12\" rx=\"4\" ry=\"8\" fill=\"#E3A93C\"/><ellipse cx=\"17\" cy=\"12\" rx=\"8\" ry=\"4\" fill=\"#E3A93C\"/><ellipse cx=\"17\" cy=\"12\" rx=\"6.4\" ry=\"6.4\" fill=\"#E3A93C\" transform=\"rotate(45 17 12)\"/></g><circle cx=\"17\" cy=\"12\" r=\"4\" fill=\"#0E2E33\"/></svg>", "tomato-1": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><ellipse cx=\"17\" cy=\"45\" rx=\"3.5\" ry=\"2.6\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.8\"/></svg>", "tomato-2": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50v-11\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 43c-4 0-6-2-6-4 3 0 6 1 6 4z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></svg>", "tomato-3": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V28\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><g fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M17 40c-6 0-8-3-8-5 4 0 8 2 8 5zM17 34c6 0 8-3 8-5-4 0-8 2-8 5z\"/></g><circle cx=\"17\" cy=\"26\" r=\"2.4\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "tomato-4": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V22\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><g fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M17 40c-6 0-8-3-8-5 4 0 8 2 8 5zM17 34c6 0 8-3 8-5-4 0-8 2-8 5z\"/></g><circle cx=\"12\" cy=\"24\" r=\"4\" fill=\"#E3A93C\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"22\" cy=\"21\" r=\"3.4\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg>", "tomato-5": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V20\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><g fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M17 40c-6 0-8-3-8-5 4 0 8 2 8 5zM17 34c6 0 8-3 8-5-4 0-8 2-8 5z\"/></g><circle cx=\"11\" cy=\"25\" r=\"4.6\" fill=\"#C14A38\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"23\" cy=\"22\" r=\"4.6\" fill=\"#C14A38\" stroke=\"currentColor\" stroke-width=\"1.6\"/><circle cx=\"17\" cy=\"14\" r=\"4\" fill=\"#C14A38\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg>", "oak-1": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><ellipse cx=\"17\" cy=\"45\" rx=\"3.2\" ry=\"4\" fill=\"#E8F6F6\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M17 41v-2\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>", "oak-2": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50v-10\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 44c-4 0-5-2-5-4 3 0 5 2 5 4zM17 41c4 0 5-2 5-4-3 0-5 2-5 4z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg>", "oak-3": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V30M17 38l-5-5M17 34l5-5\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><circle cx=\"17\" cy=\"26\" r=\"6\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.8\"/></svg>", "oak-4": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V26M17 34l-6-6M17 30l6-6\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M17 8a9 9 0 0 1 8 13 7 7 0 0 1-16 0A9 9 0 0 1 17 8z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/></svg>", "oak-5": "<svg width=\"40\" height=\"64\" viewBox=\"0 0 34 54\" fill=\"none\"><path d=\"M4 50h26\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M17 50V24M17 32l-7-7M17 28l7-7\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\"/><path d=\"M17 4a11 11 0 0 1 10 16 8.5 8.5 0 0 1-20 0A11 11 0 0 1 17 4z\" fill=\"#85CED1\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><circle cx=\"12\" cy=\"18\" r=\"2\" fill=\"#E3A93C\" stroke=\"currentColor\" stroke-width=\"1.2\"/><circle cx=\"22\" cy=\"15\" r=\"2\" fill=\"#E3A93C\" stroke=\"currentColor\" stroke-width=\"1.2\"/></svg>"};
+  const PL = { sun: { n: "Sunflower", a: "sunflower", likes: "sunny" }, tom: { n: "Tomato plant", a: "tomato", likes: "rainy" }, oak: { n: "Oak tree", a: "oak", likes: "storm" }, magic: { n: "Magic flower", a: "sunflower", likes: "rainbow" } };
+  const SEED = { sunny: "sun", rainy: "tom", storm: "oak", cloudy: null, rainbow: "magic" };
+  const SNOWMAN = '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="16" r="6" fill="#fff" stroke="#0E2E33" stroke-width="1.5"/><circle cx="12" cy="7" r="4" fill="#fff" stroke="#0E2E33" stroke-width="1.5"/><path d="M12 7.5l3 1" stroke="#C14A38" stroke-width="1.5" stroke-linecap="round"/></svg>';
+  let st = A.store.get(KEY), busy = false;
 
   const th = A.store.get("ss.theme") || ""; if (th) document.documentElement.dataset.theme = th; $("#theme").value = th;
   $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
 
+  function endOf(start, months) { const d = E.parseISO(start); const e = new Date(d.getFullYear(), d.getMonth() + months, d.getDate(), 12); return E.addDays(E.iso(e), -1); }
+  const plotsFor = months => months === 1 ? 6 : 9;
+
+  // ---------- setup ----------
   function readSetup() {
     const step = Number($("#step").value), g = A.parseNum($("#goal").value), c = A.parseNum($("#cap").value);
-    const start = $("#start").value || E.todayISO(), months = Number($("#len").value);
-    const sd = E.parseISO(start); const ed = new Date(sd.getFullYear(), sd.getMonth() + months, sd.getDate(), 12); ed.setDate(ed.getDate() - 1);
-    const end = E.iso(ed);
-    return { step, goalRaw: g, len: E.daysInclusive(start, end), months, start, end, cap: isFinite(c) && c > 0 ? E.roundTo(c, step) : null };
+    return { step, goalRaw: g, months: Number($("#len").value), start: $("#start").value || E.todayISO(), cap: isFinite(c) && c > 0 ? E.roundTo(c, step) : null };
   }
   function previewSetup() {
     const s = readSetup(), p = $("#preview");
     if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
     const goal = E.roundTo(s.goalRaw, s.step) || s.step;
-    const end = s.end;
-    const t = E.createChallenge({ game: "weather", goal, step: s.step, cap: s.cap, start: s.start, end, seed: "preview", wanted: TABLE });
-    let rp = E.remainingPlan(t), capNote = "", cap = s.cap;
-    if (!rp.ok) { cap = rp.minCap; t.cap = cap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, ${s.len} days can't reach ${A.num(goal)}. We'll use <b>${A.num(cap)}</b> as your limit instead.</p>`; rp = E.remainingPlan(t); }
-    const usual = E.roundTo(goal / s.len, s.step);
-    const biggest = Math.max(...Object.values(rp.byDay));
-    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over <b>${s.len} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
-      <p style="margin:0 0 6px">A cloudy day asks for about <b>${A.num(usual)}</b>. Sunny days are half that, rain one and a half times, a storm double. Snow days are days off.</p>
-      <p style="margin:0">The most any one day can ask for is <b>${A.num(biggest)}</b> (a rainbow).</p>
-      ${goal / s.len < s.step ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for ${s.len} days, so some days will ask for 0. You'll still reach your goal.</p>` : ""}${capNote}`;
+    const end = endOf(s.start, s.months), days = E.daysInclusive(s.start, end);
+    const mults = E.balancedMultiset(days, TABLE(days));
+    let pl = E.plan(mults, goal, s.step, s.cap), cap = s.cap, capNote = "";
+    if (!pl.ok) { cap = pl.minCap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, the season can't reach ${A.num(goal)}. We'll use <b>${A.num(cap)}</b> as your limit instead, or pick a longer season.</p>`; pl = E.plan(mults, goal, s.step, cap); }
+    const usual = E.roundTo(goal / days, s.step), biggest = Math.max(...pl.amounts);
+    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over <b>${days} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
+      <p style="margin:0 0 6px">A cloudy day asks for about <b>${A.num(usual)}</b>. Sunny is half, rain one and a half, a storm twice, snow nothing. The biggest day is a rainbow: about <b>${A.num(biggest)}</b>.</p>
+      <p style="margin:0">You always see three days ahead, so you can save the storm for payday.</p>${capNote}`;
     $("#startBtn").disabled = false;
-    return { ...s, goal, end, cap };
+    return { ...s, goal, end, days, cap };
   }
   ["goal", "len", "start", "step", "cap"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
   $("#startBtn").onclick = () => {
     const s = previewSetup(); if (!s) return;
     const seed = E.newSeed();
-    st = E.createChallenge({ game: "weather", goal: s.goal, step: s.step, cap: s.cap, start: s.start, end: s.end, seed, wanted: TABLE });
-    st.meta = { created: E.todayISO(), lastBackup: E.todayISO() };
+    const mults = E.shuffle(E.balancedMultiset(s.days, TABLE(s.days)), E.rng(seed));
+    st = { v: 2, game: "weather", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, end: s.end, days: s.days, months: s.months, seed, mults,
+      queue: [...Array(s.days).keys()], log: [], extras: [], plots: Array(plotsFor(s.months)).fill(null), journal: { sun: 0, tom: 0, oak: 0, magic: 0 }, snowmen: 0, meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
     save(); render(); window.scrollTo(0, 0);
   };
   $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "weather" }, null); };
 
+  // ---------- helpers ----------
   function save() { A.store.set(KEY, st); }
-  function todayIdx() { return E.dayIndex(st.start, E.todayISO()); }
-  function planNow() { let rp = E.remainingPlan(st); if (!rp.ok) { rp.raised = rp.minCap; const t = { ...st, cap: rp.minCap }; rp = { ...E.remainingPlan(t), raised: rp.minCap }; } return rp; }
-
-  let openAnim = null;
-  function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
-    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
-    const sv = E.savedSoFar(st), n = st.mults.length, opened = Object.keys(st.log).length;
-    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(Math.max(0, st.goal - sv)); $("#sDoors").textContent = n - opened;
-    $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
-    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(st.end)}`;
-    const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
-    const lb = st.meta && st.meta.lastBackup;
-    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && opened) { const b = document.createElement("div"); b.className = "banner"; b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe."; hs.appendChild(b); }
-    renderReveal(); renderDoors();
+  function saved() { return Math.round((st.log.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
+  function amountFor(i) {
+    const rest = st.queue.filter(j => j !== i);
+    const target = Math.max(0, E.roundTo(st.goal - saved(), st.step));
+    if (!rest.length) return { a: target, raised: null };
+    const mults = [st.mults[i]].concat(rest.map(j => st.mults[j]));
+    let pl = E.plan(mults, target, st.step, st.cap), raised = null;
+    if (!pl.ok) { raised = pl.minCap; pl = E.plan(mults, target, st.step, pl.minCap); }
+    return { a: pl.amounts[0] || 0, raised };
   }
-  function firstOpenable() { const t = todayIdx(); for (let i = 0; i <= Math.min(t, st.mults.length - 1); i++) if (!(i in st.log)) return i; return -1; }
-  function renderReveal() {
-    const R = $("#reveal"), sv = E.savedSoFar(st);
-    const all = Object.keys(st.log).length >= st.mults.length;
-    if (all || sv >= st.goal) {
-      R.innerHTML = sv >= st.goal ? `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(sv)}</b>. What a season.</p><p class="hint">Tap Settings to start a new forecast.</p>`
-        : `<p class="amount">Season over</p><p>You're <b>${A.num(st.goal - sv)}</b> short because some days were saved differently. Add it under <b>Saved some extra</b> when you're ready.</p>`; return;
-    }
-    if (st.pending != null) {
-      const i = st.pending, rp = planNow(), a = rp.byDay[i], w = WX(st.mults[i]);
-      R.innerHTML = `<p class="cap" style="margin:0">${A.niceDate(E.addDays(st.start, i))}</p>
-        <div class="wx" aria-hidden="true">${ICON[w]}</div>
-        <p style="margin:0;font-weight:700">${NAMES[w]}</p>
-        <p class="amount" style="margin:4px 0">${a > 0 ? "Save " + A.num(a) : "Nothing today"}</p>
-        <p class="muted" style="margin:0 0 10px">${NOTE[w]}</p>
-        ${rp.raised ? `<p class="banner" style="text-align:left">To still finish on time, the days left need up to <b>${A.num(rp.raised)}</b>, more than your limit. Change it in Settings any time.</p>` : ""}
-        <button class="wide" id="did">${a > 0 ? "I saved it" : "OK"}</button>
-        ${a > 0 ? `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
-          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
-          <p class="hint">No problem. The days ahead adjust so you still reach your goal.</p></details>` : ""}`;
-      $("#did").onclick = () => confirm(i, a);
-      const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(i, E.roundTo(v, st.step)); };
+  function due() { return Math.max(0, Math.min(st.days, E.dayIndex(st.start, E.todayISO()) + 1) - st.log.length); }
+  function plantSVG(p) { return PLANT_SVG[PL[p.t].a + "-" + Math.min(5, p.s)] || ""; }
+  // What a weather does to a plot (for previews and for real).
+  function effect(w, p) {
+    if (w === "snow") return null;
+    if (!p) { const t = SEED[w] || "sun"; return { t, s: w === "rainbow" ? 5 : 1, msg: `Plant a ${PL[t].n.toLowerCase()}` }; }
+    if (p.s >= 5) return null;
+    const step = w === "rainbow" ? 5 : PL[p.t].likes === w ? 2 : 1;
+    return { t: p.t, s: Math.min(5, p.s + step), msg: step >= 2 ? "Big growth" : "Grows a little" };
+  }
+
+  // ---------- render ----------
+  function render() {
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; $("#streak").innerHTML = ""; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
+    const s = saved();
+    $("#sSaved").textContent = A.num(s); $("#sLeft").textContent = A.num(Math.max(0, st.goal - s)); $("#sDays").textContent = st.days - st.log.length;
+    $("#prog").style.width = Math.min(100, s / st.goal * 100) + "%";
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(st.end)}`;
+    const n = F.streak(st.log.map(l => l.at).filter(Boolean)); $("#streak").innerHTML = n > 1 ? F.flameSVG(n) : "";
+    const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
+    const nb = F.backupNudge(st.meta, st.log.length, openCode); if (nb) hs.appendChild(nb);
+    renderToday(); renderGarden(); renderLog();
+  }
+  function renderGarden(grewIdx) {
+    const tend = st.tend, w = tend ? WX(st.mults[tend.i]) : null;
+    $("#gardenCap").textContent = tend ? `Tap a plot to use the ${NAMES[w].toLowerCase()} weather` : `Your garden · ${st.plots.filter(Boolean).length} of ${st.plots.length} plots growing`;
+    const g = $("#garden"); g.style.gridTemplateColumns = `repeat(3,1fr)`;
+    g.innerHTML = st.plots.map((p, i) => {
+      const ef = tend ? effect(w, p) : null;
+      return `<button class="plot${ef ? " target" : ""}${grewIdx === i ? " grow" : ""}${p && p.t === "magic" ? " magic" : ""}" data-i="${i}" ${ef ? "" : "disabled"}
+        aria-label="Plot ${i + 1}: ${p ? PL[p.t].n + ", stage " + p.s + " of 5" : "empty"}${ef ? ". " + ef.msg : ""}">${p ? `<span class="st">${p.s >= 5 ? "★" : p.s + "/5"}</span>${plantSVG(p)}` : ""}</button>`;
+    }).join("");
+    g.querySelectorAll(".plot.target").forEach(b => b.onclick = () => tendPlot(Number(b.dataset.i)));
+    $("#snowmen").innerHTML = st.snowmen ? `${SNOWMAN.repeat(Math.min(st.snowmen, 12))}<span class="muted">${st.snowmen} snowm${st.snowmen > 1 ? "en" : "an"} built</span>` : "";
+  }
+  function renderToday() {
+    const P = $("#todayPanel");
+    if (st.pending) return renderPending();
+    if (st.tend) {
+      const w = WX(st.mults[st.tend.i]);
+      P.innerHTML = `<div class="wx">${ICON[w]}</div><p class="amount" style="font-size:24px;line-height:30px">Use the ${NAMES[w].toLowerCase()} on your garden</p>
+        <p style="margin:0">${{ sunny: "Plant a sunflower in an empty plot, or help a sunflower grow fast.", rainy: "Plant a tomato, or water a tomato plant for a growth spurt.", storm: "Plant an oak, or give an oak a big push.", cloudy: "Help any plant grow a little, or plant a sunflower.", rainbow: "Magic! Plant a magic flower that blooms at once, or make any plant bloom." }[w]}</p>
+        <p class="hint">Tap a glowing plot below.</p>`;
+      if (!st.plots.some(p => effect(w, p))) { delete st.tend; save(); A.toast("Your garden is full of blooms. Enjoy it."); return render(); }
       return;
     }
-    const f = firstOpenable(), t = todayIdx();
-    if (f < 0) {
-      R.innerHTML = t < 0 ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then for your first forecast.</p>` : `<p class="amount">Done for today</p><p>Tomorrow's forecast is waiting behind the clouds.</p>`; return;
+    if (st.log.length >= st.days) {
+      const short = Math.max(0, st.goal - saved()), j = st.journal;
+      P.innerHTML = `<div class="wx">${ICON.rainbow}</div><p class="amount">Season complete!</p>
+        <p>You saved <b>${A.num(saved())}</b> and grew ${j.sun} sunflower${j.sun === 1 ? "" : "s"}, ${j.tom} tomato plant${j.tom === 1 ? "" : "s"}, ${j.oak} oak${j.oak === 1 ? "" : "s"} and ${j.magic} magic flower${j.magic === 1 ? "" : "s"}.</p>
+        ${short > 0 ? `<p class="banner" style="text-align:left">You're <b>${A.num(short)}</b> short because some days were saved differently. Add it with <b>Saved some extra</b> when you're ready.</p>` : ""}`;
+      return;
     }
-    const waiting = Math.min(t, st.mults.length - 1) + 1 - Object.keys(st.log).filter(k => Number(k) <= t).length;
-    R.innerHTML = `<p class="amount" style="font-size:28px;line-height:36px">${waiting > 1 ? waiting + " forecasts waiting" : "Today's forecast is ready"}</p>
-      <p style="margin:0 0 10px">${waiting > 1 ? "You missed a few days. Open them one at a time." : "Tap the glowing day in your calendar, or here:"}</p>
-      <button class="wide" id="openBtn">See ${f === t ? "today's" : A.niceDate(E.addDays(st.start, f)) + "'s"} weather</button>`;
-    $("#openBtn").onclick = () => openDay(f);
-  }
-  function openDay(i) { st.pending = i; save(); renderReveal(); renderDoors(); }
-  function renderDoors() {
-    const D = $("#doors"); D.innerHTML = "";
-    const f = E.savedSoFar(st) >= st.goal ? -1 : firstOpenable(), t = todayIdx();
-    const n = st.mults.length;
-    // tally
-    const cnt = {}; for (const k in st.log) { const w = WX(st.mults[k]); cnt[w] = (cnt[w] || 0) + 1; }
-    $("#tally").innerHTML = ["sunny", "cloudy", "rainy", "storm", "snow", "rainbow"].map(w => `<span>${ICON[w]}${cnt[w] || 0}</span>`).join("") || "";
-    let i = 0;
-    while (i < n) {
-      const d0 = E.parseISO(E.addDays(st.start, i));
-      const y = d0.getFullYear(), mo = d0.getMonth();
-      const first = new Date(y, mo, 1, 12), lead = (first.getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate();
-      let html = `<div class="month"><h3>${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3><div class="cal">` + ["M", "T", "W", "T", "F", "S", "S"].map(x => `<span class="dow">${x}</span>`).join("");
-      for (let k = 0; k < lead; k++) html += `<span class="day out"></span>`;
-      for (let dd = 1; dd <= dim; dd++) {
-        const iso = E.iso(new Date(y, mo, dd, 12)), idx = E.dayIndex(st.start, iso);
-        if (idx < 0 || idx >= n) { html += `<span class="day" style="opacity:.35"><span class="d">${dd}</span></span>`; continue; }
-        const open = idx in st.log || st.pending === idx;
-        const cls = ["day"]; if (!open) cls.push("cloud"); if (idx === f && st.pending == null) cls.push("ready");
-        html += `<button class="${cls.join(" ")}" data-i="${idx}" aria-label="${A.niceDate(iso)}${open ? ": " + NAMES[WX(st.mults[idx])] + (idx in st.log ? ", saved " + A.num(st.log[idx]) : "") : idx === f ? ", ready" : ""}" ${idx === f ? "" : "tabindex='-1'"}><span class="d">${dd}</span>${open ? ICON[WX(st.mults[idx])] : ""}</button>`;
-        i = Math.max(i, idx + 1);
-      }
-      html += "</div></div>";
-      D.insertAdjacentHTML("beforeend", html);
-      if (new Date(y, mo + 1, 1, 12) > E.parseISO(st.end)) break;
+    const d = due();
+    const three = st.queue.slice(0, 3);
+    if (d <= 0) {
+      const later = E.dayIndex(E.todayISO(), st.start) > 0;
+      const ahead = three.map(i => WX(st.mults[i]));
+      const tip = ahead.includes("rainbow") ? "There's a rainbow in your forecast!" : ahead.includes("storm") ? "A storm is on its way. Good for the oaks." : ahead.includes("snow") ? "Snow is coming: a day off when you need one." : "Mild weather ahead.";
+      P.innerHTML = later ? `<p class="amount" style="font-size:28px">Starts ${A.niceDate(st.start)}</p><p>Come back then for your first forecast.</p>`
+        : `<p class="amount" style="font-size:28px">Done for today</p><p>Tomorrow you pick from the next three forecasts.</p><p class="teaser">${tip}</p>`;
+      return;
     }
-    D.querySelectorAll(".day.ready").forEach(b => b.onclick = () => openDay(Number(b.dataset.i)));
-    D.querySelectorAll("button.day:not(.ready)").forEach(b => b.onclick = () => { const k = Number(b.dataset.i); if (k in st.log) { A.toast(`${NAMES[WX(st.mults[k])]}: saved ${A.num(st.log[k])}.`); return; } A.toast(k > t ? `That forecast arrives on ${A.niceDate(E.addDays(st.start, k))}.` : "Open the glowing day first."); });
+    P.innerHTML = `<p class="cap" style="margin:0">${A.niceDate(E.addDays(st.start, st.log.length))}</p>
+      <p style="margin:4px 0 0"><b>Pick today's weather.</b> ${d > 1 ? `You have ${d} days to catch up.` : "The other two wait for another day."}</p>
+      <div class="fc">${three.map((i, k) => { const w = WX(st.mults[i]), a = w === "snow" ? 0 : amountFor(i).a; return `<button data-i="${i}" class="${st.fresh === i ? "new" : ""}" aria-label="${NAMES[w]}: ${w === "snow" ? "day off" : "save " + A.num(a)}. ${GROWS[w]}">${ICON[w]}<span class="lt">${NAMES[w]}</span><b>${w === "snow" ? "Day off" : "Save " + A.num(a)}</b><span class="gr">${GROWS[w]}</span></button>`; }).join("")}</div>
+      <p class="hint">The forecast always shows three days. Use the big ones when you can afford them.</p>`;
+    delete st.fresh;
+    P.querySelectorAll(".fc button").forEach(b => b.onclick = () => pick(Number(b.dataset.i)));
   }
-  function confirm(i, a) { E.record(st, i, a); delete st.pending; save(); A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged."); render(); }
-
-  $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } E.addExtra(st, E.todayISO(), v); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
-  $("#setBtn").onclick = () => { $("#capEdit").value = st.cap || ""; $("#capEditInfo").textContent = `Right now the biggest day left would ask for ${A.num(Math.max(0, ...Object.values(planNow().byDay)))}.`; $("#settings").showModal(); };
+  function pick(i) {
+    const w = WX(st.mults[i]), { a, raised } = amountFor(i);
+    st.pending = { i, a: w === "snow" ? 0 : a, d: E.addDays(st.start, st.log.length), raised }; save(); renderToday();
+    if (w === "rainbow") F.burst($("#todayPanel .wx"));
+  }
+  function renderPending() {
+    const P = $("#todayPanel"), p = st.pending, w = WX(st.mults[p.i]), zero = p.a === 0;
+    P.innerHTML = `<div class="wx" style="${F.reduced() ? "" : "animation:sslift .4s ease"}">${ICON[w]}</div><p class="cap" style="margin:0">${A.niceDate(p.d)}</p>
+      <p style="margin:0;font-weight:700">${NAMES[w]}</p>
+      <p class="amount" style="margin:4px 0">${w === "snow" ? "Day off" : zero ? "Nothing to save" : "Save " + A.num(p.a)}</p>
+      ${p.raised ? `<p class="banner" style="text-align:left">To finish on time, the days left need up to <b>${A.num(p.raised)}</b>, more than your limit. You can change it in Settings.</p>` : ""}
+      <button class="wide" id="did">${zero ? (w === "snow" ? "Build a snowman" : "OK") : "I saved it"}</button>
+      ${zero ? "" : `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+        <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(p.a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+        <p class="hint">No problem. The days ahead adjust so you still reach your goal.</p></details>`}
+      <button class="ghost wide" id="back" style="margin-top:8px">Pick a different forecast</button>`;
+    $("#did").onclick = () => confirm(p.a);
+    $("#back").onclick = () => { delete st.pending; save(); render(); };
+    const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(E.roundTo(v, st.step)); };
+  }
+  function confirm(a) {
+    const p = st.pending; if (!p) return;
+    const w = WX(st.mults[p.i]);
+    st.log.push({ i: p.i, d: p.d, a, at: E.todayISO() });
+    const qi = st.queue.indexOf(p.i); st.queue.splice(qi, 1);
+    if (st.queue.length >= 3) st.fresh = st.queue[2];
+    delete st.pending;
+    // harvest anything that bloomed before today, so there's room to grow
+    let picked = 0; st.plots = st.plots.map(pl => { if (pl && pl.s >= 5 && pl.bloomDay < st.log.length - 1) { picked++; return null; } return pl; });
+    if (w === "snow") { st.snowmen++; save(); render(); A.toast("Snow day! You built a snowman."); return; }
+    st.tend = { i: p.i }; save(); render();
+    A.toast((a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.") + (picked ? ` You picked ${picked} bloom${picked > 1 ? "s" : ""} for your journal.` : ""));
+    $("#garden").scrollIntoView({ behavior: F.reduced() ? "auto" : "smooth", block: "center" });
+  }
+  async function tendPlot(i) {
+    if (busy || !st.tend) return; busy = true;
+    const w = WX(st.mults[st.tend.i]), p = st.plots[i], ef = effect(w, p);
+    if (!ef) { busy = false; return; }
+    const was = p ? p.s : 0;
+    st.plots[i] = { t: ef.t, s: ef.s, bloomDay: ef.s >= 5 ? st.log.length - 1 : null };
+    delete st.tend;
+    let bloomed = ef.s >= 5 && was < 5;
+    if (bloomed) st.journal[ef.t]++;
+    save(); render(); renderGarden(i);
+    if (bloomed) await F.celebrate({ kicker: "In bloom", art: `<div class="${ef.t === "magic" ? "magic" : ""}" style="width:80px">${PLANT_SVG[PL[ef.t].a + "-5"].replace("<svg", '<svg style="width:80px;height:auto;color:#0E2E33"')}</div>`, title: `Your ${PL[ef.t].n.toLowerCase()} is fully grown`, body: `It goes in your garden journal tomorrow. ${st.journal[ef.t]} so far.` });
+    else F.burst($("#garden").children[i], ["#7FB58A", "#E3A93C", "#85CED1"]);
+    busy = false;
+  }
+  function renderLog() {
+    const rows = st.log.map((d, j) => `<tr><td>${j + 1} · ${A.niceDate(d.d)}</td><td>${NAMES[WX(st.mults[d.i])]}</td><td>${A.num(d.a)}</td></tr>`);
+    st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
+    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Pick a forecast above.</td></tr>";
+  }
+  function openJournal() {
+    const tally = {}; st.log.forEach(l => { const w = WX(st.mults[l.i]); tally[w] = (tally[w] || 0) + 1; });
+    const plants = ["sun", "tom", "oak", "magic"].map(k => `<div class="it${st.journal[k] ? "" : " no"}"><span class="${k === "magic" ? "magic" : ""}">${PLANT_SVG[PL[k].a + "-5"].replace("<svg", '<svg style="width:40px;height:auto;display:block;margin:0 auto;color:#0E2E33"')}</span><b>${st.journal[k]}</b>${PL[k].n}${k === "magic" ? "s" : "s"}</div>`).join("");
+    const wx = ["sunny", "cloudy", "rainy", "storm", "snow", "rainbow"].map(w => `<div class="it">${ICON[w]}<b>${tally[w] || 0}</b>${NAMES[w]}</div>`).join("");
+    F.sheet("Garden journal", `<p class="muted">Every plant you grow to full bloom is counted here.</p><div class="collect">${plants}</div>
+      <p class="hint">Sun grows sunflowers, rain grows tomatoes, storms grow oaks. The weather a plant loves makes it grow twice as fast.</p>
+      <h2>Your season so far</h2><div class="collect">${wx}<div class="it">${SNOWMAN.replace("<svg", '<svg style="width:44px;height:44px"')}<b>${st.snowmen}</b>Snowmen</div></div>`);
+  }
+  $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } st.extras.push({ d: E.todayISO(), a: E.roundTo(v, st.step) }); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
+  $("#colBtn").onclick = openJournal;
+  $("#setBtn").onclick = () => { $("#capEdit").value = st.cap ? st.cap : ""; $("#settings").showModal(); };
   $("#setClose").onclick = () => $("#settings").close();
-  $("#capSave").onclick = () => { const v = A.parseNum($("#capEdit").value); st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null; save(); $("#settings").close(); render(); A.toast("Saved."); };
-  $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
+  $("#capSave").onclick = () => { const v = A.parseNum($("#capEdit").value); st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null; if (st.pending) { const r = amountFor(st.pending.i); if (st.mults[st.pending.i] > 0) st.pending.a = r.a; st.pending.raised = r.raised; } save(); $("#settings").close(); render(); A.toast("Saved."); };
+  $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start a new season"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
   const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
-  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
+  function openCode() { codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); }); }
+  F.backupBlock($("#settings"), openCode);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st && !busy) render(); });
   render();
   A.registerSW("../sw.js");
+  window.__wx = { get st() { return st; } };
 })();
 </script>
 </body>
