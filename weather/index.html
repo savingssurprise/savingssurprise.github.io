@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2E33">
+<meta name="robots" content="noindex">
+<title>Weather Forecast Saver · Savings Surprise</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="../core/app.css">
+<style>
+  .month{margin-top:14px}
+  .month h3{font-size:15px;margin:0 0 6px}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal .dow{font-size:11px;text-align:center;color:var(--muted);font-weight:600}
+  .day{min-width:0;min-height:0;aspect-ratio:1;border-radius:8px;border:1.5px solid var(--line);background:var(--card);padding:0;min-height:40px;position:relative;display:flex;align-items:center;justify-content:center;color:var(--fg);font:600 13px var(--font);cursor:default}
+  button.day{background:var(--card)!important;color:var(--fg)!important;border-color:var(--line)!important}
+  button.day.cloud{background:var(--wash)!important;border-color:var(--ink-2)!important}
+  button.day.ready{border-color:var(--coral)!important}
+  .day .d{position:absolute;top:2px;left:4px;font-size:10px;color:var(--muted);font-weight:500}
+  .day svg{width:62%;height:62%;margin-top:6px}
+  .day.cloud{background:var(--wash);border-color:var(--ink-2)}
+  .day.cloud::after{content:"";position:absolute;inset:22% 14% 18%;border-radius:999px;background:var(--line)}
+  .day.ready{border-color:var(--coral);border-width:3px;cursor:pointer;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(193,74,56,.3)}}
+  .day.out{visibility:hidden}
+  .wx{width:84px;height:84px;margin:4px auto 0}
+  .wx svg{width:100%;height:100%}
+  .tally{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px;margin-top:8px}
+  .tally span{display:inline-flex;align-items:center;gap:4px}
+  .tally svg{width:22px;height:22px}
+  .amount{font-size:40px;font-weight:700;line-height:48px}
+</style>
+</head>
+<body>
+<main>
+  <p class="cap" style="margin:0">Savings Surprise</p>
+  <h1>Weather Forecast Saver</h1>
+
+  <section id="setup" hidden>
+    <p>Every day has a hidden forecast, and the weather sets what you save: sunny is small, cloudy is normal, rain is a bit more, a storm is double, snow is a day off and a rainbow is the rare big one. The season is balanced, so you reach your goal on the last day.</p>
+    <div class="panel">
+      <label for="goal">How much do you want to save?</label>
+      <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 300">
+      <div class="hint">Any currency. Just the number.</div>
+      <label for="len">How long?</label>
+      <select id="len"><option value="1">1 month</option><option value="3" selected>3 months</option><option value="6">6 months</option><option value="12">12 months</option></select>
+      <label for="start">Start date</label>
+      <input id="start" type="date">
+      <label for="step">Round amounts to</label>
+      <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
+      <label for="cap">Biggest amount for any one day (optional)</label>
+      <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
+    </div>
+    <div class="panel wash" id="preview" aria-live="polite"></div>
+    <button class="wide" id="startBtn">Start my forecast</button>
+    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+  </section>
+
+  <section id="play" hidden>
+    <div id="hintSlot"></div>
+    <div class="panel">
+      <div class="stats">
+        <div><b id="sSaved">0</b><span class="cap">saved</span></div>
+        <div><b id="sLeft">0</b><span class="cap">to go</span></div>
+        <div><b id="sDoors">0</b><span class="cap">days left</span></div>
+      </div>
+      <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
+      <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
+    </div>
+    <div class="panel center" id="reveal"></div>
+    <div class="panel">
+      <h2 style="margin-top:0">Your season</h2>
+      <div class="tally" id="tally"></div>
+      <div id="doors"></div>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">Saved some extra?</h2>
+      <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
+      <p class="hint">Extra money comes off what's left, so the days ahead get a little smaller.</p>
+    </div>
+  </section>
+</main>
+<nav class="bar" id="bar" hidden><button id="codeBtn">Save code</button><button id="setBtn">Settings</button></nav>
+<dialog id="settings"><div class="in">
+  <h2 style="margin-top:0">Settings</h2>
+  <label for="capEdit">Biggest amount for any one day</label>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit"><div class="hint" id="capEditInfo"></div>
+  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
+  <h2>Theme</h2>
+  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <h2>Start again</h2>
+  <p class="hint">This deletes the current forecast on this device. Save your code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
+</div></dialog>
+
+<script src="../core/engine.js"></script>
+<script src="../core/app.js"></script>
+<script>
+(function () {
+  "use strict";
+  const E = SSEngine, A = SSApp, $ = A.$;
+  const KEY = "ss.weather.v1", TITLE = "Weather Forecast Saver";
+  // rainbow 3 pairs with two snows, storm 2 with one snow, rain 1.5 with sun 0.5 (sum stays exact)
+  const TABLE = d => { const rb = Math.max(1, Math.round(d * 0.035)), sm = Math.round(d * 0.1), rn = Math.round(d * 0.2); return [{ m: 3, n: rb }, { m: 2, n: sm }, { m: 1.5, n: rn }, { m: 0.5, n: rn }, { m: 0, n: 2 * rb + sm }]; };
+  const WX = m => m >= 3 ? "rainbow" : m >= 2 ? "storm" : m > 1 ? "rainy" : m === 1 ? "cloudy" : m > 0 ? "sunny" : "snow";
+  const NAMES = { sunny: "Sunny", cloudy: "Cloudy", rainy: "Rainy", storm: "Storm", snow: "Snow day", rainbow: "Rainbow" };
+  const NOTE = { sunny: "A light day: half your usual.", cloudy: "Your usual amount.", rainy: "A bit more today: one and a half times.", storm: "Batten down: double today.", snow: "A day off. Nothing to save.", rainbow: "A rare rainbow! Three times today." };
+  const ICON = {
+    sunny: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="9" fill="#E3A93C" stroke="currentColor" stroke-width="2"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.5 11.5l3.5 3.5M33 33l3.5 3.5M36.5 11.5 33 15M15 33l-3.5 3.5"/></g></svg>',
+    cloudy: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 36h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    rainy: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 30h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#85CED1" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M17 35l-2 5M25 35l-2 5M33 35l-2 5"/></g></svg>',
+    storm: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 28h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#1C6A72" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M25 30l-6 8h5l-3 7 8-10h-5l3-5z" fill="#E3A93C" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+    snow: '<svg viewBox="0 0 48 48" fill="none"><path d="M14 28h20a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 1 13z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><g fill="currentColor"><circle cx="17" cy="35" r="2"/><circle cx="25" cy="38" r="2"/><circle cx="33" cy="35" r="2"/></g></svg>',
+    rainbow: '<svg viewBox="0 0 48 48" fill="none"><path d="M6 34a18 18 0 0 1 36 0" stroke="#C14A38" stroke-width="4" stroke-linecap="round"/><path d="M11 34a13 13 0 0 1 26 0" stroke="#E3A93C" stroke-width="4" stroke-linecap="round"/><path d="M16 34a8 8 0 0 1 16 0" stroke="#85CED1" stroke-width="4" stroke-linecap="round"/><path d="M4 34a20 20 0 0 1 40 0M20 34a4 4 0 0 1 8 0" stroke="currentColor" stroke-width="1.5"/></svg>'
+  };
+  const NAME = m => NAMES[WX(m)];
+  let st = A.store.get(KEY);
+
+  const th = A.store.get("ss.theme") || ""; if (th) document.documentElement.dataset.theme = th; $("#theme").value = th;
+  $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
+
+  function readSetup() {
+    const step = Number($("#step").value), g = A.parseNum($("#goal").value), c = A.parseNum($("#cap").value);
+    const start = $("#start").value || E.todayISO(), months = Number($("#len").value);
+    const sd = E.parseISO(start); const ed = new Date(sd.getFullYear(), sd.getMonth() + months, sd.getDate(), 12); ed.setDate(ed.getDate() - 1);
+    const end = E.iso(ed);
+    return { step, goalRaw: g, len: E.daysInclusive(start, end), months, start, end, cap: isFinite(c) && c > 0 ? E.roundTo(c, step) : null };
+  }
+  function previewSetup() {
+    const s = readSetup(), p = $("#preview");
+    if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
+    const goal = E.roundTo(s.goalRaw, s.step) || s.step;
+    const end = s.end;
+    const t = E.createChallenge({ game: "weather", goal, step: s.step, cap: s.cap, start: s.start, end, seed: "preview", wanted: TABLE });
+    let rp = E.remainingPlan(t), capNote = "", cap = s.cap;
+    if (!rp.ok) { cap = rp.minCap; t.cap = cap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, ${s.len} days can't reach ${A.num(goal)}. We'll use <b>${A.num(cap)}</b> as your limit instead.</p>`; rp = E.remainingPlan(t); }
+    const usual = E.roundTo(goal / s.len, s.step);
+    const biggest = Math.max(...Object.values(rp.byDay));
+    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over <b>${s.len} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
+      <p style="margin:0 0 6px">A cloudy day asks for about <b>${A.num(usual)}</b>. Sunny days are half that, rain one and a half times, a storm double. Snow days are days off.</p>
+      <p style="margin:0">The most any one day can ask for is <b>${A.num(biggest)}</b> (a rainbow).</p>
+      ${goal / s.len < s.step ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for ${s.len} days, so some days will ask for 0. You'll still reach your goal.</p>` : ""}${capNote}`;
+    $("#startBtn").disabled = false;
+    return { ...s, goal, end, cap };
+  }
+  ["goal", "len", "start", "step", "cap"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
+  $("#startBtn").onclick = () => {
+    const s = previewSetup(); if (!s) return;
+    const seed = E.newSeed();
+    st = E.createChallenge({ game: "weather", goal: s.goal, step: s.step, cap: s.cap, start: s.start, end: s.end, seed, wanted: TABLE });
+    st.meta = { created: E.todayISO(), lastBackup: E.todayISO() };
+    save(); render(); window.scrollTo(0, 0);
+  };
+  $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "weather" }, null); };
+
+  function save() { A.store.set(KEY, st); }
+  function todayIdx() { return E.dayIndex(st.start, E.todayISO()); }
+  function planNow() { let rp = E.remainingPlan(st); if (!rp.ok) { rp.raised = rp.minCap; const t = { ...st, cap: rp.minCap }; rp = { ...E.remainingPlan(t), raised: rp.minCap }; } return rp; }
+
+  let openAnim = null;
+  function render() {
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
+    const sv = E.savedSoFar(st), n = st.mults.length, opened = Object.keys(st.log).length;
+    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(Math.max(0, st.goal - sv)); $("#sDoors").textContent = n - opened;
+    $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(st.end)}`;
+    const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
+    const lb = st.meta && st.meta.lastBackup;
+    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && opened) { const b = document.createElement("div"); b.className = "banner"; b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe."; hs.appendChild(b); }
+    renderReveal(); renderDoors();
+  }
+  function firstOpenable() { const t = todayIdx(); for (let i = 0; i <= Math.min(t, st.mults.length - 1); i++) if (!(i in st.log)) return i; return -1; }
+  function renderReveal() {
+    const R = $("#reveal"), sv = E.savedSoFar(st);
+    const all = Object.keys(st.log).length >= st.mults.length;
+    if (all || sv >= st.goal) {
+      R.innerHTML = sv >= st.goal ? `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(sv)}</b>. What a season.</p><p class="hint">Tap Settings to start a new forecast.</p>`
+        : `<p class="amount">Season over</p><p>You're <b>${A.num(st.goal - sv)}</b> short because some days were saved differently. Add it under <b>Saved some extra</b> when you're ready.</p>`; return;
+    }
+    if (st.pending != null) {
+      const i = st.pending, rp = planNow(), a = rp.byDay[i], w = WX(st.mults[i]);
+      R.innerHTML = `<p class="cap" style="margin:0">${A.niceDate(E.addDays(st.start, i))}</p>
+        <div class="wx" aria-hidden="true">${ICON[w]}</div>
+        <p style="margin:0;font-weight:700">${NAMES[w]}</p>
+        <p class="amount" style="margin:4px 0">${a > 0 ? "Save " + A.num(a) : "Nothing today"}</p>
+        <p class="muted" style="margin:0 0 10px">${NOTE[w]}</p>
+        ${rp.raised ? `<p class="banner" style="text-align:left">To still finish on time, the days left need up to <b>${A.num(rp.raised)}</b>, more than your limit. Change it in Settings any time.</p>` : ""}
+        <button class="wide" id="did">${a > 0 ? "I saved it" : "OK"}</button>
+        ${a > 0 ? `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+          <p class="hint">No problem. The days ahead adjust so you still reach your goal.</p></details>` : ""}`;
+      $("#did").onclick = () => confirm(i, a);
+      const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(i, E.roundTo(v, st.step)); };
+      return;
+    }
+    const f = firstOpenable(), t = todayIdx();
+    if (f < 0) {
+      R.innerHTML = t < 0 ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then for your first forecast.</p>` : `<p class="amount">Done for today</p><p>Tomorrow's forecast is waiting behind the clouds.</p>`; return;
+    }
+    const waiting = Math.min(t, st.mults.length - 1) + 1 - Object.keys(st.log).filter(k => Number(k) <= t).length;
+    R.innerHTML = `<p class="amount" style="font-size:28px;line-height:36px">${waiting > 1 ? waiting + " forecasts waiting" : "Today's forecast is ready"}</p>
+      <p style="margin:0 0 10px">${waiting > 1 ? "You missed a few days. Open them one at a time." : "Tap the glowing day in your calendar, or here:"}</p>
+      <button class="wide" id="openBtn">See ${f === t ? "today's" : A.niceDate(E.addDays(st.start, f)) + "'s"} weather</button>`;
+    $("#openBtn").onclick = () => openDay(f);
+  }
+  function openDay(i) { st.pending = i; save(); renderReveal(); renderDoors(); }
+  function renderDoors() {
+    const D = $("#doors"); D.innerHTML = "";
+    const f = E.savedSoFar(st) >= st.goal ? -1 : firstOpenable(), t = todayIdx();
+    const n = st.mults.length;
+    // tally
+    const cnt = {}; for (const k in st.log) { const w = WX(st.mults[k]); cnt[w] = (cnt[w] || 0) + 1; }
+    $("#tally").innerHTML = ["sunny", "cloudy", "rainy", "storm", "snow", "rainbow"].map(w => `<span>${ICON[w]}${cnt[w] || 0}</span>`).join("") || "";
+    let i = 0;
+    while (i < n) {
+      const d0 = E.parseISO(E.addDays(st.start, i));
+      const y = d0.getFullYear(), mo = d0.getMonth();
+      const first = new Date(y, mo, 1, 12), lead = (first.getDay() + 6) % 7, dim = new Date(y, mo + 1, 0).getDate();
+      let html = `<div class="month"><h3>${first.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3><div class="cal">` + ["M", "T", "W", "T", "F", "S", "S"].map(x => `<span class="dow">${x}</span>`).join("");
+      for (let k = 0; k < lead; k++) html += `<span class="day out"></span>`;
+      for (let dd = 1; dd <= dim; dd++) {
+        const iso = E.iso(new Date(y, mo, dd, 12)), idx = E.dayIndex(st.start, iso);
+        if (idx < 0 || idx >= n) { html += `<span class="day" style="opacity:.35"><span class="d">${dd}</span></span>`; continue; }
+        const open = idx in st.log || st.pending === idx;
+        const cls = ["day"]; if (!open) cls.push("cloud"); if (idx === f && st.pending == null) cls.push("ready");
+        html += `<button class="${cls.join(" ")}" data-i="${idx}" aria-label="${A.niceDate(iso)}${open ? ": " + NAMES[WX(st.mults[idx])] + (idx in st.log ? ", saved " + A.num(st.log[idx]) : "") : idx === f ? ", ready" : ""}" ${idx === f ? "" : "tabindex='-1'"}><span class="d">${dd}</span>${open ? ICON[WX(st.mults[idx])] : ""}</button>`;
+        i = Math.max(i, idx + 1);
+      }
+      html += "</div></div>";
+      D.insertAdjacentHTML("beforeend", html);
+      if (new Date(y, mo + 1, 1, 12) > E.parseISO(st.end)) break;
+    }
+    D.querySelectorAll(".day.ready").forEach(b => b.onclick = () => openDay(Number(b.dataset.i)));
+    D.querySelectorAll("button.day:not(.ready)").forEach(b => b.onclick = () => { const k = Number(b.dataset.i); if (k in st.log) { A.toast(`${NAMES[WX(st.mults[k])]}: saved ${A.num(st.log[k])}.`); return; } A.toast(k > t ? `That forecast arrives on ${A.niceDate(E.addDays(st.start, k))}.` : "Open the glowing day first."); });
+  }
+  function confirm(i, a) { E.record(st, i, a); delete st.pending; save(); A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged."); render(); }
+
+  $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } E.addExtra(st, E.todayISO(), v); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
+  $("#setBtn").onclick = () => { $("#capEdit").value = st.cap || ""; $("#capEditInfo").textContent = `Right now the biggest day left would ask for ${A.num(Math.max(0, ...Object.values(planNow().byDay)))}.`; $("#settings").showModal(); };
+  $("#setClose").onclick = () => $("#settings").close();
+  $("#capSave").onclick = () => { const v = A.parseNum($("#capEdit").value); st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null; save(); $("#settings").close(); render(); A.toast("Saved."); };
+  $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
+  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
+  render();
+  A.registerSW("../sw.js");
+})();
+</script>
+</body>
+</html>
