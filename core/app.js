@@ -36,8 +36,7 @@
   }
 
   // ---------- numbers ----------
-  const LOC = (function(){ try { const l = navigator.language || "en-GB"; return /^en\b/i.test(l) ? l : "en-GB"; } catch (e) { return "en-GB"; } })();
-  const nf = new Intl.NumberFormat(LOC, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   function num(x) { return nf.format(Math.round(x * 100) / 100); }
   function parseNum(s) {
     s = String(s || "").trim().replace(/[\s  ']/g, "");
@@ -59,7 +58,7 @@
 
   // ---------- dates for people ----------
   function niceDate(isoStr) {
-    try { return E.parseISO(isoStr).toLocaleDateString(LOC, { weekday: "short", day: "numeric", month: "short" }); }
+    try { return E.parseISO(isoStr).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
     catch (e) { return isoStr; }
   }
 
@@ -136,6 +135,6 @@
     }
   }
 
-  window.SSApp = { loc: LOC, $, store, num, parseNum, toast, niceDate, saveCodeDialog, installHint, registerSW, showStorageBanner, storageOK: () => store.ok };
+  window.SSApp = { $, store, num, parseNum, toast, niceDate, saveCodeDialog, installHint, registerSW, showStorageBanner, storageOK: () => store.ok };
   if (!storageOK) document.addEventListener("DOMContentLoaded", showStorageBanner);
 })();
