@@ -7,40 +7,56 @@
 <meta name="robots" content="noindex">
 <title>Deck of Days · Savings Surprise</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="../core/app.css">
 <style>
-  .deckwrap{display:flex;gap:16px;align-items:center;justify-content:center;margin:8px 0 4px;min-height:190px}
-  .card{width:120px;height:168px;perspective:800px;position:relative}
-  .card .face,.card .back{position:absolute;inset:0;border-radius:12px;border:2px solid var(--ink);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .6s ease}
-  .card .back{background:var(--aqua);display:flex;align-items:center;justify-content:center}
-  .card .back::after{content:"";position:absolute;inset:9px;border:1.5px solid rgba(14,46,51,.5);border-radius:7px}
-  .card .face{background:#fff;color:#0E2E33;transform:rotateY(180deg);display:flex;flex-direction:column;justify-content:space-between;padding:8px 10px}
-  .card.up .back{transform:rotateY(-180deg)} .card.up .face{transform:rotateY(0)}
-  .card .v{font-size:26px;font-weight:700;line-height:1}
-  .card .mid{display:flex;justify-content:center}
-  .card .mid svg{width:56px;height:56px}
-  .card .v.r{align-self:flex-end;transform:rotate(180deg)}
-  .red{color:#C14A38}
-  .pile{font-size:13px;color:var(--muted);text-align:center}
-  .grid{display:grid;grid-template-columns:28px repeat(13,1fr);gap:3px;font-size:12px;text-align:center;align-items:center}
-  .grid .h{font-weight:700;color:var(--muted)}
-  .grid .c{border:1.5px solid var(--line);border-radius:4px;min-height:24px;line-height:22px;font-weight:600}
-  .grid .c.done{background:var(--aqua);border-color:var(--ink-2);color:#0E2E33;text-decoration:line-through}
-  .grid svg{width:16px;height:16px;vertical-align:middle}
-  #drawBtn{width:100%;font-size:18px;min-height:56px}
+  .pc{--w:58px;width:var(--w);height:calc(var(--w)*1.4);border-radius:9px;border:2px solid #0E2E33;background:#fff;color:#0E2E33;
+      display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;position:relative;flex:none;user-select:none}
+  .pc .v{font-weight:700;font-size:calc(var(--w)*.3);line-height:1}
+  .pc .v.r{align-self:flex-end;transform:rotate(180deg)}
+  .pc .m{display:flex;justify-content:center}
+  .pc .m svg{width:calc(var(--w)*.5);height:calc(var(--w)*.5)}
+  .pc.red .v{color:#C14A38}
+  .pc.back{background:var(--cb,#85CED1)}
+  .pc.back::after{content:"";position:absolute;inset:6px;border:1.5px solid rgba(14,46,51,.5);border-radius:5px;background:var(--cbp,none)}
+  .pc.ghost{background:transparent;border:2px dashed var(--line)}
+  .pc.hl{box-shadow:0 0 0 3px var(--gold)}
+  .hand{display:flex;justify-content:center;gap:6px;padding:26px 0 8px;flex-wrap:nowrap}
+  .hand button.pc{min-height:0;min-width:0;padding:4px 6px;border-radius:9px;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;--w:min(17vw,76px)}
+  .hand button.pc{background:#fff!important;color:#0E2E33!important;border:2px solid #0E2E33!important}
+  .hand button.pc:disabled{opacity:1}
+  .hand button.pc:hover{transform:translateY(-4px)}
+  .hand button.pc[aria-pressed=true]{transform:translateY(-20px);box-shadow:0 10px 0 -2px var(--gold)}
+  .hand .tag{position:absolute;top:-22px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px}
+  .hand .amt{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;color:var(--fg);white-space:nowrap}
+  .hand .new{animation:sslift .5s ease}
+  .table{display:flex;justify-content:center;gap:6px;margin:6px 0 4px}
+  .table .pc{--w:min(14vw,56px)}
+  .table .pc.just{animation:sslift .45s ease}
+  .best{font-weight:700;font-size:17px;margin:6px 0 0}
   .amount{font-size:40px;font-weight:700;line-height:48px}
+  #play .stats b{font-size:19px}
+  .hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .hall .it{border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px}
+  .hall .it b{display:block;font-size:20px}
+  .hall .it.no{opacity:.4}
+  .backs{display:flex;gap:10px;flex-wrap:wrap}
+  .backs button{background:none!important;border:none!important;padding:0;min-width:0;min-height:0;flex-direction:column;color:var(--fg)!important;font-weight:500;font-size:12px}
+  .backs button[aria-pressed=true] .pc{box-shadow:0 0 0 3px var(--gold)}
+  .backs button:disabled{opacity:.4}
+  .bigcard .pc{--w:110px;margin:0 auto}
+  .playnow{margin-top:30px}
 </style>
 </head>
 <body>
 <main>
-  <p class="cap" style="margin:0">Savings Surprise</p>
+  <div class="ss-top"><p class="cap" style="margin:0">Savings Surprise</p><span id="streak"></span></div>
   <h1>Deck of Days</h1>
 
   <!-- SETUP -->
   <section id="setup" hidden>
-    <p>Draw one playing card a day and save what it says. A full deck always adds up to the same total, so you reach your goal whatever order the cards come out in.</p>
+    <p>A savings game of poker. Hold five playing cards, play one a day and save what it's worth. Build pairs, flushes and full houses as you go. A full deck always adds up to your goal, whatever you play when.</p>
     <div class="panel">
       <label for="goal">How much do you want to save?</label>
       <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 500">
@@ -52,7 +68,7 @@
         <option value="52" selected>52 days: a full deck</option>
         <option value="364">364 days: seven decks, about a year</option>
       </select>
-      <label style="font-weight:400;display:flex;gap:10px;align-items:center" id="jokRow"><input type="checkbox" id="jok" style="width:24px;min-height:24px"> Add the two Jokers as rest days (2 extra days)</label>
+      <label style="font-weight:400;display:flex;gap:10px;align-items:center" id="jokRow"><input type="checkbox" id="jok" style="width:24px;min-height:24px"> Add the two Jokers: wild cards and rest days (2 extra days)</label>
 
       <label for="start">Start date</label>
       <input id="start" type="date">
@@ -65,8 +81,8 @@
       <div class="hint" id="capInfo"></div>
     </div>
     <div class="panel wash" id="preview" aria-live="polite"></div>
-    <button class="wide" id="startBtn">Start my challenge</button>
-    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+    <button class="wide" id="startBtn">Deal my first hand</button>
+    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
   </section>
 
   <!-- PLAY -->
@@ -82,37 +98,33 @@
       <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
     </div>
 
-    <div class="panel center" id="drawPanel">
-      <div class="deckwrap">
-        <div class="card" id="card" aria-live="polite">
-          <div class="back" aria-hidden="true"></div>
-          <div class="face"><span class="v" id="cv1"></span><span class="mid" id="cmid"></span><span class="v r" id="cv2"></span></div>
-        </div>
-      </div>
-      <div id="drawArea"></div>
+    <div class="panel center">
+      <p class="cap" style="margin:0">The table: your last five cards</p>
+      <div class="table" id="table"></div>
+      <p class="best" id="best"></p>
     </div>
 
-    <div class="panel">
-      <h2 style="margin-top:0">Cards gone so far</h2>
-      <div class="grid" id="grid" aria-label="Which cards have been drawn"></div>
-      <p class="hint" id="pass"></p>
+    <div class="panel center" id="handPanel">
+      <div id="handTop"></div>
+      <div class="hand" id="hand" role="group" aria-label="Your hand"></div>
+      <div id="handArea"></div>
     </div>
 
     <div class="panel">
       <h2 style="margin-top:0">Saved some extra?</h2>
       <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
-      <p class="hint">Extra money comes off what's left, so the cards still ahead get a little smaller.</p>
+      <p class="hint">Extra money comes off what's left, so the cards still to come get a little smaller.</p>
     </div>
 
-    <div class="panel">
-      <h2 style="margin-top:0">Your log</h2>
-      <table class="log"><thead><tr><th>Day</th><th>Card</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
-    </div>
+    <details class="panel">
+      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
+      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Card</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
+    </details>
   </section>
 </main>
 
 <nav class="bar" id="bar" hidden>
-  <button id="codeBtn">Save code</button>
+  <button id="colBtn">Hall of Hands</button>
   <button id="setBtn">Settings</button>
 </nav>
 
@@ -125,30 +137,47 @@
   <h2>Theme</h2>
   <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
   <h2>Start again</h2>
-  <p class="hint">This deletes the current challenge on this device. Save your code first if you might want it back.</p>
+  <p class="hint">This deletes the current challenge on this device. Get your backup code first if you might want it back.</p>
   <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start a new challenge</button>
 </div></dialog>
 
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
 <script>
 (function () {
   "use strict";
-  const E = SSEngine, A = SSApp, $ = A.$;
-  const KEY = "ss.deck.v1", TITLE = "Deck of Days";
-  const SUITS = { H: { n: "Hearts", red: 1 }, D: { n: "Diamonds", red: 1 }, C: { n: "Clubs" }, S: { n: "Spades" } };
+  const E = SSEngine, A = SSApp, F = SSFun, $ = A.$;
+  const KEY = "ss.deck.v2", TITLE = "Deck of Days", HAND = 5;
+  const SUITS = { H: { n: "Hearts", s: "♥", red: 1 }, D: { n: "Diamonds", s: "♦", red: 1 }, C: { n: "Clubs", s: "♣" }, S: { n: "Spades", s: "♠" } };
   const SVG = {
     H: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 40C24 40 8 29 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 10-16 21-16 21z" fill="#C14A38" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/></svg>',
     D: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 6 38 24 24 42 10 24z" fill="#C14A38" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/></svg>',
-    C: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="15" r="7" fill="currentColor"/><circle cx="15" cy="27" r="7" fill="currentColor"/><circle cx="33" cy="27" r="7" fill="currentColor"/><path d="M24 24v16M18 41h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
-    S: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 7C24 7 9 19 9 28a7 7 0 0 0 13 3.5V34l-3 6h10l-3-6v-2.5A7 7 0 0 0 39 28C39 19 24 7 24 7z" fill="currentColor"/></svg>',
-    J: '<svg viewBox="0 0 48 48" fill="none"><path d="M12 32 16 14l8 10 8-10 4 18z" fill="#E3A93C" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/><circle cx="32" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/></svg>'
+    C: '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="15" r="7" fill="#0E2E33"/><circle cx="15" cy="27" r="7" fill="#0E2E33"/><circle cx="33" cy="27" r="7" fill="#0E2E33"/><path d="M24 24v16M18 41h12" stroke="#0E2E33" stroke-width="3" stroke-linecap="round"/></svg>',
+    S: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 7C24 7 9 19 9 28a7 7 0 0 0 13 3.5V34l-3 6h10l-3-6v-2.5A7 7 0 0 0 39 28C39 19 24 7 24 7z" fill="#0E2E33"/></svg>',
+    X: '<svg viewBox="0 0 48 48" fill="none"><path d="M12 32 16 14l8 10 8-10 4 18z" fill="#E3A93C" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/><circle cx="32" cy="12" r="3" fill="#85CED1" stroke="#0E2E33" stroke-width="1.5"/></svg>'
   };
   const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const HANDS = [
+    { k: "pair", n: "Pair", r: 1 }, { k: "twopair", n: "Two pair", r: 2 }, { k: "three", n: "Three of a kind", r: 3 },
+    { k: "straight", n: "Straight", r: 4 }, { k: "flush", n: "Flush", r: 5 }, { k: "full", n: "Full house", r: 6 },
+    { k: "four", n: "Four of a kind", r: 7 }, { k: "sflush", n: "Straight flush", r: 8 }, { k: "royal", n: "Royal flush", r: 9 }, { k: "five", n: "Five of a kind", r: 10 }
+  ];
+  const HBY = Object.fromEntries(HANDS.map(h => [h.k, h]));
+  const BACKS = [
+    { k: "aqua", n: "Lagoon", c: "#85CED1", p: "none", need: null },
+    { k: "coral", n: "Coral", c: "#E9A497", p: "repeating-linear-gradient(45deg,rgba(14,46,51,.18) 0 3px,transparent 3px 8px)", need: "H" },
+    { k: "gold", n: "Gold leaf", c: "#E3A93C", p: "radial-gradient(circle,rgba(14,46,51,.25) 1.5px,transparent 2px) 0 0/8px 8px", need: "D" },
+    { k: "forest", n: "Forest", c: "#7FB58A", p: "repeating-linear-gradient(0deg,rgba(14,46,51,.2) 0 2px,transparent 2px 7px)", need: "C" },
+    { k: "night", n: "Midnight", c: "#2F5B66", p: "radial-gradient(circle,rgba(255,253,249,.7) 1px,transparent 1.5px) 0 0/9px 9px", need: "S" }
+  ];
   const face = c => c[0] === "X" ? 0 : RANKS.indexOf(c.slice(1)) + 1;
-  const label = c => c[0] === "X" ? "Joker" : c.slice(1) + " of " + SUITS[c[0]].n;
+  const label = c => c[0] === "X" ? "Joker" : (c.slice(1) === "A" ? "Ace" : c.slice(1) === "J" ? "Jack" : c.slice(1) === "Q" ? "Queen" : c.slice(1) === "K" ? "King" : c.slice(1)) + " of " + SUITS[c[0]].n;
+  const short = c => c[0] === "X" ? "Joker" : c.slice(1) + SUITS[c[0]].s;
+  const reduced = F.reduced;
 
   let st = A.store.get(KEY);
+  let sel = null, busy = false;
 
   // ---------- theme ----------
   const th = A.store.get("ss.theme") || "";
@@ -156,6 +185,52 @@
   $("#theme").value = th;
   $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
 
+  // ---------- poker ----------
+  // Evaluate up to 5 cards. Jokers are wild. Returns a HANDS entry or null.
+  function evalReal(cards) {
+    const n = cards.length;
+    const ranks = cards.map(c => RANKS.indexOf(c.slice(1)) + 1), suits = cards.map(c => c[0]);
+    const cnt = {}; ranks.forEach(r => cnt[r] = (cnt[r] || 0) + 1);
+    const groups = Object.values(cnt).sort((a, b) => b - a);
+    const flush = n === 5 && suits.every(s => s === suits[0]);
+    let straight = false, royal = false;
+    if (n === 5 && groups[0] === 1) {
+      const s = ranks.slice().sort((a, b) => a - b);
+      if (s[4] - s[0] === 4) straight = true;
+      if (s.join() === "1,10,11,12,13") { straight = true; royal = true; }
+    }
+    if (groups[0] === 5) return HBY.five;
+    if (straight && flush) return royal ? HBY.royal : HBY.sflush;
+    if (groups[0] === 4) return HBY.four;
+    if (groups[0] === 3 && groups[1] === 2) return HBY.full;
+    if (flush) return HBY.flush;
+    if (straight) return HBY.straight;
+    if (groups[0] === 3) return HBY.three;
+    if (groups[0] === 2 && groups[1] === 2) return HBY.twopair;
+    if (groups[0] === 2) return HBY.pair;
+    return null;
+  }
+  const ALL = []; for (const s of "HDCS") for (const r of RANKS) ALL.push(s + r);
+  function evalHand(cards) {
+    const real = cards.filter(c => c[0] !== "X"), jk = cards.length - real.length;
+    if (!jk) return evalReal(real);
+    let best = null;
+    const tryWith = extra => { const h = evalReal(real.concat(extra)); if (h && (!best || h.r > best.r)) best = h; };
+    if (jk === 1) ALL.forEach(a => tryWith([a]));
+    else ALL.forEach(a => ALL.forEach(b => tryWith([a, b])));
+    if (!best && cards.length >= 2) best = HBY.pair;
+    return best;
+  }
+  // What a card adds to the table: the new hand only counts if this card made it better.
+  function scoreIfPlayed(c) {
+    const before = st.played.slice(-4).map(p => p.c);
+    const after = before.concat([c]);
+    const hb = before.length ? evalHand(before) : null, ha = evalHand(after);
+    if (ha && (!hb || ha.r > hb.r)) return ha;
+    return null;
+  }
+
+  // ---------- deck ----------
   function buildOrder(len, jokers, seed) {
     const r = E.rng(seed);
     const one = suits => { const a = []; for (const s of suits) for (const k of RANKS) a.push(s + k); return a; };
@@ -185,154 +260,196 @@
     const goal = E.roundTo(s.goalRaw, s.step) || s.step;
     const days = s.len + (s.jok ? 2 : 0);
     const end = E.addDays(s.start, days - 1);
-    const pts = pointsOf(s.len);
-    const unit = goal / pts;
-    // plan the whole run to show the real biggest day
+    const unit = goal / pointsOf(s.len);
     const order = buildOrder(s.len, s.jok, "preview");
-    let pl = E.plan(order.map(face), goal, s.step, s.cap);
-    let capNote = "", usedCap = s.cap;
+    let pl = E.plan(order.map(face), goal, s.step, s.cap), capNote = "", usedCap = s.cap;
     if (!pl.ok) { usedCap = pl.minCap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, the cards can't reach ${A.num(goal)} in ${days} days. We'll use <b>${A.num(pl.minCap)}</b> as your limit instead, or you can pick a longer challenge.</p>`; pl = E.plan(order.map(face), goal, s.step, pl.minCap); }
     const biggest = Math.max(...pl.amounts);
-    const small = unit < s.step / 2;
     p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> in <b>${days} days</b>, finishing on <b>${A.niceDate(end)}</b>.</p>
-      <p style="margin:0 0 6px">Each card is worth its number: Ace = 1, Jack = 11, Queen = 12, King = 13. One point is about <b>${A.num(Math.round(unit * 100) / 100)}</b>.</p>
-      <p style="margin:0">The most any one day can ask for is <b>${A.num(biggest)}</b> (usually a King).</p>
-      ${small ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for ${days} days, so many low cards will ask for 0 and you'll get there anyway. Want every day to count? Pick a bigger goal or a shorter deck.</p>` : ""}${capNote}`;
-    $("#capInfo").textContent = s.cap ? "" : `Without a limit, your biggest day is ${A.num(biggest)}.`;
+      <p style="margin:0 0 6px">Every card is worth its number: Ace 1, Jack 11, Queen 12, King 13. One point is about <b>${A.num(Math.round(unit * 100) / 100)}</b>, so the biggest day is about <b>${A.num(biggest)}</b>.</p>
+      <p style="margin:0">You choose which card to play each day, so you can keep the Kings for payday.</p>${capNote}`;
+    $("#capInfo").textContent = s.cap ? "" : `Without a limit, your biggest day is about ${A.num(biggest)}.`;
     $("#startBtn").disabled = false;
     return { ...s, goal, days, end, cap: usedCap };
   }
   ["goal", "len", "jok", "start", "step", "cap"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
   $("#startBtn").onclick = () => {
     const s = previewSetup(); if (!s) return;
-    const seed = E.newSeed();
-    st = { v: 1, game: "deck", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, jokers: s.jok, seed,
-      order: buildOrder(s.len, s.jok, seed), drawn: [], extras: [], meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
-    save(); render();
-    window.scrollTo(0, 0);
+    const seed = E.newSeed(), order = buildOrder(s.len, s.jok, seed);
+    st = { v: 2, game: "deck", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, jokers: s.jok, seed, order,
+      dealt: Math.min(HAND, order.length), hand: order.slice(0, HAND), played: [], extras: [], hall: {}, back: "aqua",
+      meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
+    save(); render(); window.scrollTo(0, 0);
   };
   $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "deck" }, null); };
 
   // ---------- state helpers ----------
   function save() { A.store.set(KEY, st); }
-  function saved() { return Math.round((st.drawn.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
-  function remaining() { return st.order.slice(st.drawn.length); }
-  function nextPlan() {
-    const rest = remaining();
+  function saved() { return Math.round((st.played.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
+  function pool() { return st.hand.concat(st.order.slice(st.dealt)); }
+  function amountFor(c) {
+    const rest = pool(); const i = rest.indexOf(c); if (i < 0) return { a: 0, raised: null };
+    const ordered = [c].concat(rest.slice(0, i), rest.slice(i + 1));
     const target = Math.max(0, E.roundTo(st.goal - saved(), st.step));
-    let pl = E.plan(rest.map(face), target, st.step, st.cap);
-    let raised = null;
-    if (!pl.ok) { raised = pl.minCap; pl = E.plan(rest.map(face), target, st.step, pl.minCap); }
-    return { amounts: pl.amounts, raised, target };
+    let pl = E.plan(ordered.map(face), target, st.step, st.cap), raised = null;
+    if (!pl.ok) { raised = pl.minCap; pl = E.plan(ordered.map(face), target, st.step, pl.minCap); }
+    // last card standing takes whatever is left
+    if (rest.length === 1) return { a: target, raised };
+    return { a: pl.amounts[0] || 0, raised };
   }
   function dueCount() {
-    const today = E.todayISO();
-    const elapsed = E.dayIndex(st.start, today) + 1;
-    return Math.max(0, Math.min(st.order.length, elapsed) - st.drawn.length);
+    const elapsed = E.dayIndex(st.start, E.todayISO()) + 1;
+    return Math.max(0, Math.min(st.order.length, elapsed) - st.played.length);
   }
+  function suitDone(s) { const got = new Set(st.played.filter(p => p.c[0] === s).map(p => p.c)); return RANKS.every(r => got.has(s + r)); }
+  function backStyle(k) { const b = BACKS.find(x => x.k === k) || BACKS[0]; return `--cb:${b.c};--cbp:${b.p}`; }
 
   // ---------- render ----------
-  let revealing = false;
+  function pcHTML(c, cls) {
+    const red = c[0] === "H" || c[0] === "D", v = c[0] === "X" ? "★" : c.slice(1);
+    return `<span class="v">${v}</span><span class="m">${SVG[c[0]]}</span><span class="v r">${v}</span>`;
+  }
   function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; $("#streak").innerHTML = ""; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
     $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
     const sv = saved(), left = Math.max(0, st.goal - sv);
-    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(left); $("#sCards").textContent = remaining().length;
+    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(left); $("#sCards").textContent = st.order.length - st.played.length;
     $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
     $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(E.addDays(st.start, st.order.length - 1))}`;
-    // hints
+    const n = F.streak(st.played.map(p => p.at).filter(Boolean)); $("#streak").innerHTML = n > 1 ? F.flameSVG(n) : "";
     const hs = $("#hintSlot"); hs.innerHTML = "";
     const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
-    const lb = st.meta && st.meta.lastBackup;
-    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && st.drawn.length) {
-      const b = document.createElement("div"); b.className = "banner";
-      b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe.";
-      hs.appendChild(b);
-    }
-    renderDraw(); renderGrid(); renderLog();
+    const nb = F.backupNudge(st.meta, st.played.length, openCode); if (nb) hs.appendChild(nb);
+    renderTable(); renderHand(); renderLog();
   }
-  function cardFace(c) {
-    const red = c[0] === "H" || c[0] === "D";
-    const v = c[0] === "X" ? "★" : c.slice(1);
-    $("#cv1").textContent = v; $("#cv2").textContent = v;
-    $("#cv1").className = "v" + (red ? " red" : ""); $("#cv2").className = "v r" + (red ? " red" : "");
-    $("#cmid").innerHTML = SVG[c[0] === "X" ? "J" : c[0]];
-  }
-  function renderDraw() {
-    const area = $("#drawArea"), card = $("#card");
-    const total = st.order.length;
-    if (saved() >= st.goal || st.drawn.length >= total) {
-      card.classList.add("up"); if (st.drawn.length) cardFace(st.drawn[st.drawn.length - 1].c);
-      area.innerHTML = `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(saved())}</b>. That's the whole deck done.</p><p class="hint">Tap Settings to start a new challenge. Save your code first if you'd like a record.</p>`;
-      return;
+  function renderTable(justNow) {
+    const last = st.played.slice(-5).map(p => p.c);
+    let h = "";
+    for (let i = 0; i < 5; i++) {
+      const c = last[i];
+      h += c ? `<div class="pc${c[0] === "H" || c[0] === "D" ? " red" : ""}${justNow && i === last.length - 1 ? " just" : ""}" aria-label="${label(c)}">${pcHTML(c)}</div>` : `<div class="pc ghost" aria-hidden="true"></div>`;
     }
+    $("#table").innerHTML = h;
+    const hh = last.length ? evalHand(last) : null;
+    $("#best").textContent = hh ? "On the table: " + hh.n : last.length ? "No hand on the table yet" : "Play your first card to start the table";
+  }
+  function renderHand() {
+    const area = $("#handArea"), hand = $("#hand"), top = $("#handTop");
+    const done = st.played.length >= st.order.length;
+    if (done) {
+      hand.innerHTML = ""; top.innerHTML = "";
+      const found = HANDS.filter(h => st.hall[h.k]).length;
+      area.innerHTML = `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(saved())}</b> and played every card. You found <b>${found} of ${HANDS.length}</b> poker hands along the way.</p><button class="wide" id="seeHall">See your Hall of Hands</button>`;
+      $("#seeHall").onclick = openHall; return;
+    }
+    if (st.pending) return renderPending();
     const due = dueCount();
-    const pend = st.pending;
-    if (pend) {
-      card.classList.add("up"); cardFace(pend.c);
-      const isJ = pend.c[0] === "X";
-      area.innerHTML = `<p class="cap" style="margin:4px 0 0">${A.niceDate(pend.d)} · ${label(pend.c)}</p>
-        <p class="amount" style="margin:4px 0">${isJ || pend.a === 0 ? "Rest day" : "Save " + A.num(pend.a)}</p>
-        ${isJ ? "<p>A Joker means a day off. Nothing to save today.</p>" : pend.a === 0 ? "<p>This card is small enough to round to 0 today. Enjoy the break.</p>" : ""}
-        ${pend.raised ? `<p class="banner" style="text-align:left">To still finish on time, the cards left need up to <b>${A.num(pend.raised)}</b> a day, which is more than your limit. Change the limit in Settings any time.</p>` : ""}
-        <button class="wide" id="didIt">${isJ || pend.a === 0 ? "OK" : "I saved it"}</button>
-        ${isJ ? "" : `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
-          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(pend.a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
-          <p class="hint">No problem. The cards still to come adjust so you still reach your goal.</p></details>`}`;
-      $("#didIt").onclick = () => confirmDraw(pend.a);
-      const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirmDraw(E.roundTo(v, st.step)); };
+    const startsLater = E.dayIndex(E.todayISO(), st.start) > 0;
+    const deckLeft = st.order.length - st.dealt;
+    top.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><p class="cap" style="margin:0">Your hand</p>
+      <span class="cap" style="display:flex;align-items:center;gap:8px">${deckLeft ? `<span class="pc back" style="--w:24px;padding:0"></span>${deckLeft} in the deck` : "Deck empty"}</span></div>`;
+    const can = due > 0;
+    hand.innerHTML = st.hand.map((c, i) => {
+      const am = can ? amountFor(c).a : null, sc = can ? scoreIfPlayed(c) : null;
+      return `<button class="pc${c[0] === "H" || c[0] === "D" ? " red" : ""}${st.newCard === c ? " new" : ""}" data-c="${c}" aria-pressed="${sel === c}" ${can ? "" : "disabled"}
+        aria-label="${label(c)}${am != null ? ", save " + A.num(am) : ""}${sc ? ", makes " + sc.n : ""}">
+        ${sc ? `<span class="chip tag">${sc.n}</span>` : ""}${pcHTML(c)}${am != null ? `<span class="amt">${c[0] === "X" ? "rest" : A.num(am)}</span>` : ""}</button>`;
+    }).join("");
+    delete st.newCard;
+    hand.querySelectorAll("button.pc").forEach(b => b.onclick = () => { sel = sel === b.dataset.c ? null : b.dataset.c; renderHand(); });
+    if (!can) {
+      const next = E.addDays(st.start, st.played.length);
+      area.innerHTML = startsLater ? `<p class="amount" style="font-size:28px">Starts ${A.niceDate(st.start)}</p><p>Your hand is dealt. Come back then to play your first card.</p>`
+        : `<p class="amount" style="font-size:28px">Done for today</p><p>Next card on <b>${A.niceDate(next)}</b>.</p>${teaser()}`;
       return;
     }
-    card.classList.remove("up");
-    if (due <= 0) {
-      const next = E.addDays(st.start, st.drawn.length);
-      const startsLater = E.dayIndex(E.todayISO(), st.start) > 0;
-      area.innerHTML = startsLater ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then to draw your first card.</p>`
-        : `<p class="amount">Done for today</p><p>Your next card is ready on <b>${A.niceDate(next)}</b>.</p>`;
+    if (!sel || !st.hand.includes(sel)) {
+      sel = null;
+      area.innerHTML = `<p class="playnow" style="margin-bottom:4px">${due > 1 ? `<b>${due} cards to play</b> (you missed ${due - 1} day${due > 2 ? "s" : ""}). Play them one at a time.` : "Pick a card to play today."}</p>
+        <p class="hint" style="margin:0">The number under each card is what it asks you to save. A gold tag means it makes a poker hand.</p>`;
       return;
     }
-    const pl = nextPlan();
-    area.innerHTML = `<p style="margin:0 0 8px">${due > 1 ? `<b>${due} cards are waiting</b> (you missed ${due - 1} day${due > 2 ? "s" : ""}). Draw them one at a time.` : "Today's card is ready."}</p>
-      <button id="drawBtn">Draw a card</button><p class="hint" style="margin-top:8px">Biggest card left: ${A.num(Math.max(0, ...pl.amounts))}</p>`;
-    $("#drawBtn").onclick = draw;
+    const { a } = amountFor(sel), sc = scoreIfPlayed(sel);
+    area.innerHTML = `<p class="playnow" style="margin-bottom:8px">${label(sel)}${sc ? ` makes <b>${sc.n}</b>` : ""}.</p>
+      <button class="wide" id="playBtn">${sel[0] === "X" ? "Play the Joker: rest day" : "Play it and save " + A.num(a)}</button>`;
+    $("#playBtn").onclick = () => play(sel);
   }
-  function draw() {
-    if (revealing) return;
-    const i = st.drawn.length, c = st.order[i];
-    const pl = nextPlan();
-    st.pending = { c, a: pl.amounts[0] || 0, d: E.addDays(st.start, i), raised: pl.raised };
+  function teaser() {
+    const deckLeft = st.order.length - st.dealt;
+    const suitsLeft = ["H", "D", "C", "S"].filter(s => st.len !== 13 && !suitDone(s) && st.played.some(p => p.c[0] === s));
+    let t = deckLeft > 0 ? `Tomorrow you draw a new card. ${deckLeft} still in the deck.` : "The deck is empty. Play out the cards in your hand.";
+    const found = HANDS.filter(h => st.hall[h.k]).length;
+    t += ` Hall of Hands: ${found} of ${HANDS.length} found.`;
+    return `<p class="teaser">${t}</p>`;
+  }
+  function play(c) {
+    if (busy) return;
+    const { a, raised } = amountFor(c);
+    const combo = scoreIfPlayed(c);
+    const i = st.played.length;
+    st.pending = { c, a: c[0] === "X" ? 0 : a, d: E.addDays(st.start, i), raised, combo: combo ? combo.k : null };
+    sel = null; save(); renderPending(true);
+  }
+  function renderPending(fresh) {
+    const p = st.pending, area = $("#handArea");
+    $("#handTop").innerHTML = `<p class="cap" style="margin:0">${A.niceDate(p.d)}</p>`;
+    $("#hand").innerHTML = `<div class="bigcard"><div class="pc${p.c[0] === "H" || p.c[0] === "D" ? " red" : ""}" style="${fresh && !reduced() ? "animation:sslift .4s ease" : ""}">${pcHTML(p.c)}</div></div>`;
+    const isJ = p.c[0] === "X", zero = isJ || p.a === 0;
+    area.innerHTML = `<p class="cap" style="margin:10px 0 0">${label(p.c)}${p.combo ? " · makes " + HBY[p.combo].n : ""}</p>
+      <p class="amount" style="margin:4px 0">${zero ? "Rest day" : "Save " + A.num(p.a)}</p>
+      ${isJ ? "<p>A Joker is a day off. It's also wild on the table.</p>" : p.a === 0 ? "<p>This one rounds to 0 today. Enjoy the break.</p>" : ""}
+      ${p.raised ? `<p class="banner" style="text-align:left">To finish on time, the cards left need up to <b>${A.num(p.raised)}</b> a day, more than your limit. You can change it in Settings.</p>` : ""}
+      <button class="wide" id="didIt">${zero ? "OK" : "I saved it"}</button>
+      ${zero ? "" : `<details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+        <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(p.a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+        <p class="hint">No problem. The cards still to come adjust so you still reach your goal.</p></details>`}
+      <button class="ghost wide" id="undoPick" style="margin-top:8px">Pick a different card</button>`;
+    $("#didIt").onclick = () => confirm(p.a);
+    $("#undoPick").onclick = () => { delete st.pending; save(); render(); };
+    const db = $("#diffBtn"); if (db) db.onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } confirm(E.roundTo(v, st.step)); };
+  }
+  async function confirm(a) {
+    const p = st.pending; if (!p || busy) return; busy = true;
+    st.hand = st.hand.filter(x => x !== p.c);
+    st.played.push({ c: p.c, d: p.d, a, at: E.todayISO(), combo: p.combo });
+    let drawn = null;
+    if (st.dealt < st.order.length) { drawn = st.order[st.dealt]; st.hand.push(drawn); st.dealt++; st.newCard = drawn; }
+    delete st.pending;
+    const unlocked = [];
+    if (p.combo) { st.hall[p.combo] = (st.hall[p.combo] || 0) + 1; }
+    for (const b of BACKS) if (b.need && !(st.backsSeen || []).includes(b.k) && suitDone(b.need)) { st.backsSeen = (st.backsSeen || []).concat(b.k); unlocked.push(b); }
     save();
-    const card = $("#card");
-    cardFace(c);
-    revealing = true;
-    requestAnimationFrame(() => { card.classList.add("up"); setTimeout(() => { revealing = false; renderDraw(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 620); });
-  }
-  function confirmDraw(a) {
-    const p = st.pending; if (!p) return;
-    st.drawn.push({ c: p.c, d: p.d, a });
-    delete st.pending; save();
-    A.toast(a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.");
-    render();
-  }
-  function renderGrid() {
-    const g = $("#grid"); g.innerHTML = "";
-    const passLen = st.len === 13 ? 13 : 52;
-    const passNo = Math.floor(st.drawn.length / passLen);
-    const inPass = st.drawn.slice(passNo * passLen).map(d => d.c);
-    const suits = st.len === 13 ? [st.order[0][0]] : ["H", "D", "C", "S"];
-    g.insertAdjacentHTML("beforeend", "<span></span>" + RANKS.map(r => `<span class="h">${r}</span>`).join(""));
-    for (const s of suits) {
-      g.insertAdjacentHTML("beforeend", `<span>${SVG[s]}</span>`);
-      for (const r of RANKS) { const done = inPass.includes(s + r); g.insertAdjacentHTML("beforeend", `<span class="c${done ? " done" : ""}" aria-label="${r} of ${SUITS[s].n}${done ? " drawn" : ""}">${r}</span>`); }
+    render(); renderTable(true);
+    if (a > 0) A.toast("Nice. " + A.num(a) + " saved.");
+    if (p.combo) {
+      const h = HBY[p.combo];
+      if (h.r >= 3 || st.hall[p.combo] === 1) {
+        await F.celebrate({ kicker: st.hall[p.combo] === 1 ? "New in your Hall of Hands" : "Hall of Hands", art: tableArt(), title: h.n + "!", body: st.hall[p.combo] === 1 ? "A new hand for your collection." : `That's ${st.hall[p.combo]} times now.`, button: "Keep playing" });
+      } else F.burst($("#best"));
     }
-    $("#pass").textContent = st.len === 364 ? `Deck ${Math.min(7, passNo + 1)} of 7. A fresh shuffled deck starts after every 52 cards.` : (st.jokers ? `Jokers drawn: ${st.drawn.filter(d => d.c[0] === "X").length} of 2.` : "");
+    for (const b of unlocked) await F.celebrate({ kicker: "Suit complete", art: `<div class="pc back" style="--w:80px;${backStyle(b.k)}"></div>`, title: `New card back: ${b.n}`, body: `You played every ${SUITS[b.need].n.slice(0, -1).toLowerCase()} card. Pick it in your Hall of Hands.` });
+    if (drawn && !p.combo && !unlocked.length) A.toast(`You drew the ${label(drawn)}.`);
+    busy = false;
   }
+  function tableArt() { return `<div class="table" style="margin:0">${st.played.slice(-5).map(p => `<div class="pc${p.c[0] === "H" || p.c[0] === "D" ? " red" : ""}" style="--w:44px">${pcHTML(p.c)}</div>`).join("")}</div>`; }
   function renderLog() {
     const rows = [];
-    st.drawn.forEach((d, i) => rows.push(`<tr><td>${i + 1} · ${A.niceDate(d.d)}</td><td>${d.c[0] === "X" ? "Joker" : d.c.slice(1) + " " + SUITS[d.c[0]].n.slice(0, -1)}</td><td>${A.num(d.a)}</td></tr>`));
+    st.played.forEach((d, i) => rows.push(`<tr><td>${i + 1} · ${A.niceDate(d.d)}</td><td>${short(d.c)}${d.combo ? " · " + HBY[d.combo].n : ""}</td><td>${A.num(d.a)}</td></tr>`));
     st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
-    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Draw your first card above.</td></tr>";
+    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Play your first card above.</td></tr>";
   }
+
+  // ---------- Hall of Hands ----------
+  function openHall() {
+    const hall = HANDS.map(h => `<div class="it${st.hall[h.k] ? "" : " no"}"><b>${st.hall[h.k] || 0}×</b>${h.n}</div>`).join("");
+    const suits = ["H", "D", "C", "S"].map(s => { const got = new Set(st.played.filter(p => p.c[0] === s).map(p => p.c)).size; return `<div class="it${got === 13 ? "" : " no"}" style="opacity:1">${SVG[s].replace("<svg", '<svg width="28" height="28"')}<br>${got} of 13</div>`; }).join("");
+    const backs = BACKS.map(b => { const ok = !b.need || (st.backsSeen || []).includes(b.k); return `<button data-k="${b.k}" aria-pressed="${st.back === b.k}" ${ok ? "" : "disabled"}><div class="pc back" style="--w:46px;${backStyle(b.k)}"></div>${b.n}${ok ? "" : `<br><span class="hint">all ${SUITS[b.need].n.toLowerCase()}</span>`}</button>`; }).join("");
+    const d = F.sheet("Hall of Hands", `<p class="muted">A hand counts when the card you play makes it.</p><div class="hall">${hall}</div>
+      ${st.len === 13 ? "" : `<h2>Suits played</h2><p class="hint">Play all 13 cards of a suit to unlock a new card back.</p><div class="hall">${suits}</div>`}
+      <h2>Card backs</h2><div class="backs">${backs}</div>`);
+    d.querySelectorAll(".backs button").forEach(b => b.onclick = () => { st.back = b.dataset.k; save(); applyBack(); openHall(); });
+  }
+  function applyBack() { document.documentElement.style.cssText = st ? backStyle(st.back) : ""; }
 
   // ---------- extras, settings, codes ----------
   $("#extraBtn").onclick = () => {
@@ -340,31 +457,33 @@
     if (!(v > 0)) { A.toast("Type the extra amount."); return; }
     st.extras.push({ d: E.todayISO(), a: E.roundTo(v, st.step) }); $("#extra").value = ""; save(); render(); A.toast("Extra added.");
   };
+  $("#colBtn").onclick = openHall;
   $("#setBtn").onclick = () => {
     $("#capEdit").value = st.cap ? st.cap : "";
-    const pl = nextPlan();
-    $("#capEditInfo").textContent = `Right now the biggest card left would ask for ${A.num(Math.max(0, ...pl.amounts))}.`;
+    const mx = Math.max(0, ...st.hand.map(c => amountFor(c).a));
+    $("#capEditInfo").textContent = `Right now the biggest card in your hand asks for ${A.num(mx)}.`;
     $("#settings").showModal();
   };
   $("#setClose").onclick = () => $("#settings").close();
   $("#capSave").onclick = () => {
     const v = A.parseNum($("#capEdit").value);
     st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null;
-    if (st.pending) { const pl = nextPlan(); st.pending.a = pl.amounts[0] || 0; st.pending.raised = pl.raised; }
+    if (st.pending) { const r = amountFor(st.pending.c); if (st.pending.c[0] !== "X") st.pending.a = r.a; st.pending.raised = r.raised; }
     save(); $("#settings").close(); render(); A.toast("Saved.");
   };
   $("#reset").onclick = () => {
     if (!confirmReset()) return;
-    A.store.del(KEY); st = null; $("#settings").close(); render();
+    A.store.del(KEY); st = null; $("#settings").close(); applyBack(); render();
   };
   function confirmReset() { const b = $("#reset"); if (b.dataset.sure) { delete b.dataset.sure; b.textContent = "Delete and start a new challenge"; return true; } b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start a new challenge"; }, 4000); return false; }
-  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
-  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); applyBack(); render(); }, TITLE);
+  function openCode() { codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); }); }
+  F.backupBlock($("#settings"), openCode);
 
-  // re-check the day when the app comes back to the front
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
-  render();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st && !busy) render(); });
+  applyBack(); render();
   A.registerSW("../sw.js");
+  window.__deck = { get st() { return st; }, evalHand, amountFor };
 })();
 </script>
 </body>
