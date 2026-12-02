@@ -31,12 +31,13 @@
     if ($("#ss-storage")) return;
     const b = document.createElement("div");
     b.id = "ss-storage"; b.className = "banner warn"; b.setAttribute("role", "status");
-    b.innerHTML = "<b>Your browser isn't saving progress here.</b> This happens in private windows or when site data is blocked. You can still play: tap <b>Save code</b> before you close the page and keep the code somewhere safe.";
+    b.innerHTML = "<b>Your browser isn't saving progress here.</b> This happens in private windows or when site data is blocked. You can still play: open <b>Settings</b> and get your backup code before you close the page.";
     const m = $("main"); m && m.insertBefore(b, m.firstChild);
   }
 
   // ---------- numbers ----------
-  const nf = new Intl.NumberFormat(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const LOC = (function(){ try { const l = navigator.language || "en-GB"; return /^en\b/i.test(l) ? l : "en-GB"; } catch (e) { return "en-GB"; } })();
+  const nf = new Intl.NumberFormat(LOC, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   function num(x) { return nf.format(Math.round(x * 100) / 100); }
   function parseNum(s) {
     s = String(s || "").trim().replace(/[\s  ']/g, "");
@@ -58,7 +59,7 @@
 
   // ---------- dates for people ----------
   function niceDate(isoStr) {
-    try { return E.parseISO(isoStr).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
+    try { return E.parseISO(isoStr).toLocaleDateString(LOC, { weekday: "short", day: "numeric", month: "short" }); }
     catch (e) { return isoStr; }
   }
 
@@ -135,6 +136,6 @@
     }
   }
 
-  window.SSApp = { $, store, num, parseNum, toast, niceDate, saveCodeDialog, installHint, registerSW, showStorageBanner, storageOK: () => store.ok };
+  window.SSApp = { loc: LOC, $, store, num, parseNum, toast, niceDate, saveCodeDialog, installHint, registerSW, showStorageBanner, storageOK: () => store.ok };
   if (!storageOK) document.addEventListener("DOMContentLoaded", showStorageBanner);
 })();
