@@ -7,39 +7,60 @@
 <meta name="robots" content="noindex">
 <title>Treasure Map · Savings Surprise</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="../core/app.css">
 <style>
-  .map{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
-  .t{aspect-ratio:1;border:1.5px solid var(--ink-2);border-radius:6px;background:var(--card);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-  .t .no{position:absolute;top:1px;left:3px;font-size:9px;color:var(--muted)}
-  @media (max-width:520px){.t .no{display:none}.t.ten .no{display:block;top:-1px;left:2px;font-size:8px}}
-  .t .c{font-weight:700;font-size:14px}
-  .t.gem{border-color:var(--gold);border-width:2.5px}
-  .t.gem::after{content:"★";position:absolute;top:0;right:2px;font-size:9px;color:#B57A12}
-  .t.done{background:var(--aqua);border-color:var(--ink-2);color:#0E2E33}
-  .t.done .no{color:#0E2E33}
-  .t.next{outline:3px solid var(--coral);outline-offset:0;z-index:1}
-  .t.here{background:var(--coral);color:#fff;border-color:var(--ink)}
-  .t.here .no{color:#fff}
-  .t.end{background:var(--gold);border-color:var(--ink)}
-  .die{width:84px;height:84px;border:3px solid var(--ink);border-radius:16px;background:#fff;margin:8px auto;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px}
-  .die i{width:14px;height:14px;border-radius:50%;background:#0E2E33;margin:auto;visibility:hidden}
+  .map{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px;padding:8px;border-radius:12px;background:#F3E6C4;border:2px solid #C9A86A}
+  .t{aspect-ratio:1;border:1.5px solid #B08F55;border-radius:6px;background:#FFF8E6;color:#0E2E33;position:relative;display:flex;align-items:center;justify-content:center;line-height:1}
+  .t .c{font-weight:700;font-size:13px}
+  .t .ic{position:absolute;inset:2px;display:flex;align-items:center;justify-content:center}
+  .t .ic svg{width:78%;height:78%}
+  .t.ev .c{position:absolute;bottom:1px;right:3px;font-size:9px}
+  .t.gem{box-shadow:inset 0 0 0 2px var(--gold)}
+  .t.gem::after{content:"★";position:absolute;top:0;left:2px;font-size:9px;color:#B57A12}
+  .t.done{background:#9FD7D9;border-color:#1C6A72}
+  .t.done .ic{opacity:.45}
+  .t.next{outline:3px solid var(--coral);z-index:1}
+  .t.land{outline:3px solid var(--coral);background:#FFE1D9;z-index:2}
+  .t.here{background:var(--coral);border-color:#0E2E33;color:#fff}
+  .t.here .ic{opacity:1}
+  .t.end{background:var(--gold)}
+  .dice{display:flex;justify-content:center;gap:14px;margin:6px 0}
+  .die{width:72px;height:72px;border:3px solid #0E2E33;border-radius:14px;background:#fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8px}
+  .die i{width:12px;height:12px;border-radius:50%;background:#0E2E33;margin:auto;visibility:hidden}
   .die.roll{animation:spin .7s ease}
   @keyframes spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(.85)}100%{transform:rotate(360deg) scale(1)}}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+  .choice button{flex-direction:column;gap:4px;border-radius:16px;padding:10px 8px;background:var(--card)!important;color:var(--fg)!important;border:2px solid var(--line)!important;min-height:150px}
+  .choice button .die{width:46px;height:46px;padding:5px;border-width:2px;border-radius:10px}
+  .choice button .die i{width:8px;height:8px}
+  .choice button .lt{font-size:13px;font-weight:500;color:var(--muted)}
+  .choice button .ic svg{width:30px;height:30px}
+  .choice button b{font-size:20px}
   .amount{font-size:40px;font-weight:700;line-height:48px}
   .opts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
   .opts button{flex:0 1 auto}
+  .sand{display:flex;justify-content:center;gap:12px;margin:12px 0}
+  .sand button{width:92px;height:72px;border-radius:50% 50% 44% 44%;background:#EBD39A!important;border:2px solid #B08F55!important;color:#0E2E33!important;font-size:13px;padding:0}
+  .sand button:hover{animation:ssshake .4s}
+  .sand .res{width:92px;text-align:center;font-size:13px}
+  .sand .res svg{width:56px;height:56px;display:block;margin:0 auto}
+  .quiz button{width:100%;margin:6px 0;justify-content:flex-start;text-align:left;background:var(--card)!important;color:var(--fg)!important;border:2px solid var(--line)!important;border-radius:12px;font-weight:500}
+  .quiz button.right{border-color:#2E8B57!important;background:#E3F4EA!important;color:#0E2E33!important}
+  .quiz button.wrong{border-color:var(--coral)!important}
+  .crew{display:flex;gap:6px;justify-content:center;margin:6px 0 0}
+  .crew svg{width:30px;height:30px}
+  .evicon svg{width:88px;height:88px}
 </style>
 </head>
 <body>
 <main>
-  <p class="cap" style="margin:0">Savings Surprise</p>
+  <div class="ss-top"><p class="cap" style="margin:0">Savings Surprise</p><span id="streak"></span></div>
   <h1>Treasure Map</h1>
 
   <section id="setup" hidden>
-    <p>Walk a path of 100 steps to the treasure. Roll each day, move 1 to 3 steps, and save the coins on every step you cross. The path always holds 300 coins, so you reach your goal however the die rolls. The rolls only change how fast you get there.</p>
+    <p>An island expedition in 100 steps. Roll two dice each day and choose which one to move by. Save the coins on every step you cross. Land on a chest to dig for treasure, meet the parrot, find the four map pieces and pick up your crew. The path always holds 300 coins, so you reach your goal whichever way you go.</p>
     <div class="panel">
       <label for="goal">How much do you want to save?</label>
       <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 600">
@@ -50,8 +71,8 @@
       <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
     </div>
     <div class="panel wash" id="preview" aria-live="polite"></div>
-    <button class="wide" id="startBtn">Start my map</button>
-    <p class="hint center" style="margin-top:12px">Got a save code? <a href="#" id="restoreLink">Restore it here</a>.</p>
+    <button class="wide" id="startBtn">Set sail</button>
+    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
   </section>
 
   <section id="play" hidden>
@@ -64,56 +85,111 @@
       </div>
       <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
       <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
+      <div class="crew" id="crewRow"></div>
     </div>
     <div class="panel center" id="rollPanel"></div>
     <div class="panel">
-      <h2 style="margin-top:0">The map</h2>
-      <p class="hint" style="margin:0">Each step shows its coins. ★ steps are gems: collect all 10 on the way.</p>
+      <h2 style="margin-top:0">The island</h2>
+      <p class="hint" style="margin:0">Numbers are coins. Land exactly on a chest to dig, or on the parrot for a quiz. Map pieces, crew and ★ gems are picked up as you pass.</p>
       <div class="map" id="map" role="img" aria-label="Map of 100 steps"></div>
-      <p class="hint" id="gems"></p>
+      <p class="hint" id="found"></p>
     </div>
     <div class="panel">
       <h2 style="margin-top:0">Saved some extra?</h2>
       <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
       <p class="hint">Extra money comes off what's left, so the steps ahead get a little smaller.</p>
     </div>
-    <div class="panel">
-      <h2 style="margin-top:0">Your log</h2>
-      <table class="log"><thead><tr><th>Day</th><th>Steps</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
-    </div>
+    <details class="panel">
+      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
+      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Steps</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
+    </details>
   </section>
 </main>
-<nav class="bar" id="bar" hidden><button id="codeBtn">Save code</button><button id="setBtn">Settings</button></nav>
+
+<nav class="bar" id="bar" hidden>
+  <button id="colBtn">Ship's log</button>
+  <button id="setBtn">Settings</button>
+</nav>
+
 <dialog id="settings"><div class="in">
   <h2 style="margin-top:0">Settings</h2>
   <h2>Theme</h2>
   <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
   <h2>Start again</h2>
-  <p class="hint">This deletes the current map on this device. Save your code first if you might want it back.</p>
+  <p class="hint">This deletes the current map on this device. Get your backup code first if you might want it back.</p>
   <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start a new map</button>
-  <div style="margin-top:16px"><button class="ghost wide" id="setClose">Close</button></div>
+  <button class="ghost wide" id="setClose" style="margin-top:12px">Close</button>
 </div></dialog>
 
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
 <script src="../core/maplayout.js"></script>
 <script>
 (function () {
   "use strict";
-  const E = SSEngine, A = SSApp, $ = A.$;
-  const KEY = "ss.map.v1", TITLE = "Treasure Map";
+  const E = SSEngine, A = SSApp, F = SSFun, $ = A.$;
+  const KEY = "ss.map.v2", TITLE = "Treasure Map";
   const TILES = SSMap.layout();
-  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8] };
-  let st = A.store.get(KEY);
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const stepsOf = f => f <= 2 ? 1 : f <= 4 ? 2 : 3;
+  const K = "#0E2E33", G = "#E3A93C", AQ = "#85CED1", CO = "#C14A38", T2 = "#1C6A72", P = "#FFFDF9";
+  const sv = (b, vb) => `<svg viewBox="${vb || "0 0 48 48"}" fill="none" stroke="${K}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${b}</svg>`;
+  const ICON = {
+    chest: sv(`<path d="M8 22h32v16a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" fill="${G}"/><path d="M8 22a16 12 0 0 1 32 0z" fill="${G}"/><path d="M8 26h32M22 24h4v6h-4z"/>`),
+    parrot: sv(`<path d="M30 10c-8 0-12 6-12 13 0 6 3 10 3 16l6-4c2-4 7-6 7-13 0-6-2-12-4-12z" fill="#7FB58A"/><path d="M30 10c4 0 8 3 8 7l-6 1" fill="${G}"/><circle cx="31" cy="15" r="1.6" fill="${K}"/><path d="M21 39l-4 6M25 37l-1 7" />`),
+    piece: sv(`<path d="M10 10h24l4 6v22H14l-4-6z" fill="#F3E6C4"/><path d="M16 20h14M16 26h10M26 30l4 4m0-4-4 4" stroke="${CO}"/>`),
+    crew: sv(`<circle cx="24" cy="18" r="8" fill="#F2C9A5"/><path d="M14 13c2-6 18-6 20 0z" fill="${CO}"/><path d="M12 42c0-8 5-13 12-13s12 5 12 13z" fill="${AQ}"/>`),
+    flag: sv(`<path d="M14 42V8"/><path d="M14 9h22l-5 7 5 7H14z" fill="${CO}"/>`),
+    ship: sv(`<path d="M8 30h32l-5 9H13z" fill="${CO}"/><path d="M24 30V8"/><path d="M24 9l12 16H24z" fill="${P}"/><path d="M24 12 14 25h10z" fill="${AQ}"/>`),
+    shell: sv(`<path d="M24 40 8 24c0-10 32-10 32 0z" fill="#F7D6C4"/><path d="M24 40V18M24 40 15 21M24 40l9-19"/>`),
+    glass: sv(`<path d="M14 20l12-8 10 12-10 12-12-4z" fill="${AQ}" opacity=".9"/>`),
+    bottle: sv(`<path d="M20 8h8v6l4 6v20a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V20l4-6z" fill="#BFE3D0"/><path d="M20 26h8v8h-8z" fill="${P}"/>`),
+    feather: sv(`<path d="M12 40C14 24 24 10 38 8c-2 14-12 26-26 32z" fill="${CO}"/><path d="M12 40 30 18"/>`)
+  };
+  const TREASURE_ICON = [
+    sv(`<circle cx="24" cy="24" r="15" fill="${G}"/><circle cx="24" cy="24" r="11" fill="${P}"/><path d="M24 14l4 10-4 10-4-10z" fill="${CO}"/>`),
+    sv(`<path d="M8 30 36 14l4 6-28 16z" fill="${G}"/><path d="M30 17l4 7M14 27l3 6"/>`),
+    sv(`<path d="M10 30c4-10 24-10 28 0-4 8-24 8-28 0z" fill="#F7D6C4"/><circle cx="24" cy="25" r="6" fill="${P}"/>`),
+    sv(`<path d="M10 34c0-14 10-24 22-24 6 6 6 18-2 24-8 4-16 4-20 0z" fill="#F7B9A5"/><path d="M18 30c4-6 10-10 14-12"/>`),
+    sv(`<circle cx="16" cy="24" r="8" fill="${G}"/><path d="M24 24h18M36 24v6M40 24v5"/><circle cx="16" cy="24" r="3"/>`),
+    sv(`<path d="M18 8h12v4l6 8v20H12V20l6-8z" fill="#CFEDEE"/><path d="M16 34h16l-3 4H19zM24 22v12M24 23l6 9h-6" fill="${P}"/>`),
+    sv(`<path d="M18 10h12M20 10v6M28 10v6M16 16h16l-2 22H18z" fill="${G}"/><path d="M21 22h6v10h-6z" fill="#FFE9A8"/>`),
+    sv(`<circle cx="24" cy="11" r="4"/><path d="M24 15v25M16 22h16M10 30c2 8 26 8 28 0" />`),
+    sv(`<rect x="9" y="9" width="30" height="30" rx="3" fill="${T2}"/><path d="M15 16l2 2m10-5 1 3m-6 9 3 3m6 2 2 2" stroke="${P}"/><circle cx="31" cy="31" r="2" fill="${G}" stroke="${G}"/>`),
+    sv(`<path d="M16 12h16l8 10-16 18L8 22z" fill="#5BBF8A"/><path d="M8 22h32M16 12l8 10 8-10" />`),
+    sv(`<path d="M8 30c0-10 8-18 16-18s16 8 16 18z" fill="${K}"/><path d="M6 30h36v5H6z" fill="${K}"/><path d="M20 21l4 4 4-4" stroke="${P}"/>`),
+    sv(`<circle cx="24" cy="26" r="13" fill="${G}"/><circle cx="24" cy="26" r="9" fill="${P}"/><path d="M24 20v6l4 3M22 9h4v4h-4z"/>`)
+  ];
+  const QUIZ = [
+    ["You want to save for a trip in 6 months. What helps most?", "Saving a little on a set day each week", "Waiting for a big win", "Saving whatever is left at month end"],
+    ["What is an emergency fund for?", "Surprise costs, like a broken boiler", "Weekend treats", "Holiday shopping"],
+    ["Which is usually cheaper?", "Cooking a big batch at home", "Takeaway every night", "Snacks from the petrol station"],
+    ["A no-spend day means…", "Buying nothing you don't truly need", "Staying indoors all day", "Paying only by card"],
+    ["What is a sinking fund?", "Small savings for a cost you know is coming", "Money that's been lost", "A loan from the bank"],
+    ["Before a big buy on a whim, a good trick is…", "Wait 48 hours and see if you still want it", "Buy two in case", "Buy it before the price changes"],
+    ["Paying yourself first means…", "Saving as soon as money comes in", "Treating yourself first", "Paying bills late"],
+    ["Which habit helps savings grow?", "Knowing where your money goes", "Throwing receipts away unread", "Never checking your balance"],
+    ["Subscriptions you forgot about are best…", "Checked, and cancelled if unused", "Left running", "Doubled up"],
+    ["A shopping list mostly helps you…", "Buy what you planned", "Spend more", "Get loyalty points"],
+    ["Interest on savings means…", "Your money earns a little extra", "A fee you pay", "Your account is closed"],
+    ["Round-up saving is…", "Saving the change up to the next whole amount", "Rounding bills down", "Paying extra tax"],
+    ["Best place for money you'll need next week?", "Somewhere easy to reach", "Locked away for five years", "Lent to a friend"],
+    ["Comparing the price per kilo or litre helps you…", "Spot the real best deal", "Carry less home", "Shop faster"],
+    ["A budget is…", "A plan for your money", "A list of debts", "A type of bank account"],
+    ["Selling things you no longer use…", "Frees up space and adds to savings", "Always costs money", "Is a waste of time"],
+    ["What makes a savings goal easier to reach?", "A clear amount and a date", "Keeping it vague", "Changing it every day"],
+    ["Impulse buys happen most when you're…", "Tired, bored or hungry", "Well rested", "Following a list"],
+    ["Free fun ideas include…", "A walk, the library or a picnic", "A theme park day", "A new gadget"],
+    ["You missed a day of saving. The best move?", "Pick it up again tomorrow", "Give up the goal", "Start again from zero"]
+  ];
+  let st = A.store.get(KEY), busy = false;
 
   const th = A.store.get("ss.theme") || ""; if (th) document.documentElement.dataset.theme = th; $("#theme").value = th;
   $("#theme").onchange = e => { const v = e.target.value; A.store.set("ss.theme", v); if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; };
 
   // ---------- setup ----------
-  function readSetup() {
-    const step = Number($("#step").value), g = A.parseNum($("#goal").value);
-    return { step, goalRaw: g, start: $("#start").value || E.todayISO() };
-  }
+  function readSetup() { const step = Number($("#step").value), g = A.parseNum($("#goal").value); return { step, goalRaw: g, start: $("#start").value || E.todayISO() }; }
   function previewSetup() {
     const s = readSetup(), p = $("#preview");
     if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
@@ -121,17 +197,18 @@
     const pl = E.plan(TILES.map(t => t.coins), goal, s.step, null).amounts;
     let biggest = 0; for (let i = 0; i < 98; i++) biggest = Math.max(biggest, pl[i] + pl[i + 1] + pl[i + 2]);
     const coin = goal / 300;
-    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over the 100 steps. Most maps take <b>40 to 60 days</b> (at least 34, at most 100), depending on your rolls.</p>
+    p.innerHTML = `<p style="margin:0 0 6px">You'll save <b>${A.num(goal)}</b> over the 100 steps. Most expeditions take <b>about 7 to 10 weeks</b> (at least 34 days, at most 100), depending on your rolls and choices.</p>
       <p style="margin:0 0 6px">One coin is about <b>${A.num(Math.round(coin * 100) / 100)}</b>. A step holds 1 to 5 coins.</p>
-      <p style="margin:0">The most one day can ask for is about <b>${A.num(biggest)}</b> (three 5-coin steps in a row). Too much on a day? You can always choose to move fewer steps.</p>
-      ${coin < s.step / 2 ? `<p class="banner" style="margin:8px 0 0">Just so you know: that's a small goal for this map, so some steps will round down to 0. You'll still reach your goal. Want every step to count? Pick a bigger goal.</p>` : ""}`;
+      <p style="margin:0">The most one day can ask for is about <b>${A.num(biggest)}</b>. Too much on a day? Pick the smaller die, or move fewer steps.</p>
+      ${coin < s.step / 2 ? `<p class="banner" style="margin:8px 0 0">That's a small goal for this map, so some steps will round down to 0. You'll still reach your goal.</p>` : ""}`;
     $("#startBtn").disabled = false;
     return { ...s, goal };
   }
   ["goal", "start", "step"].forEach(id => { $("#" + id).addEventListener("input", previewSetup); $("#" + id).addEventListener("change", previewSetup); });
   $("#startBtn").onclick = () => {
     const s = previewSetup(); if (!s) return;
-    st = { v: 1, game: "map", goal: s.goal, step: s.step, start: s.start, seed: E.newSeed(), pos: 0, log: [], extras: [], meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
+    st = { v: 2, game: "map", goal: s.goal, step: s.step, start: s.start, seed: E.newSeed(), pos: 0, log: [], extras: [],
+      got: { treasures: [], finds: { shell: 0, glass: 0, bottle: 0 }, pieces: [], crew: [], feathers: 0, quizSeen: 0 }, meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
     save(); render(); window.scrollTo(0, 0);
   };
   $("#restoreLink").onclick = e => { e.preventDefault(); codeDlg._open({ game: "map" }, null); };
@@ -139,101 +216,215 @@
   // ---------- helpers ----------
   function save() { A.store.set(KEY, st); }
   function saved() { return Math.round((st.log.reduce((s, d) => s + d.a, 0) + st.extras.reduce((s, x) => s + x.a, 0)) * 100) / 100; }
-  function restPlan() {
-    const target = Math.max(0, E.roundTo(st.goal - saved(), st.step));
-    return E.plan(TILES.slice(st.pos).map(t => t.coins), target, st.step, null).amounts;
+  function restPlan() { const target = Math.max(0, E.roundTo(st.goal - saved(), st.step)); return E.plan(TILES.slice(st.pos).map(t => t.coins), target, st.step, null).amounts; }
+  function stepsAmount(k) {
+    const p = restPlan(); let s = 0; for (let i = 0; i < k && i < p.length; i++) s += p[i];
+    if (st.pos + k >= 100) s = Math.max(0, E.roundTo(st.goal - saved(), st.step)); // the last step settles exactly
+    return Math.round(s * 100) / 100;
   }
-  function stepsAmount(k) { const p = restPlan(); let s = 0; for (let i = 0; i < k && i < p.length; i++) s += p[i]; return Math.round(s * 100) / 100; }
   function due() { return Math.max(0, E.dayIndex(st.start, E.todayISO()) + 1 - st.log.length); }
-  function rollFor(n) { return 1 + Math.floor(E.rng(st.seed + ":" + n)() * 3); } // fixed per day: reloading can't re-roll
+  function rollFor(n) { const r = E.rng(st.seed + ":" + n); return [1 + Math.floor(r() * 6), 1 + Math.floor(r() * 6)]; } // fixed per day
+  function evIcon(t) { if (!t) return ""; if (t.n === 100) return ICON.flag; if (!t.ev) return ""; return ICON[t.ev.t]; }
+  function evName(t) { if (t.n === 100) return "Treasure"; if (!t.ev) return t.gem ? "Gem" : ""; return { chest: "Chest", parrot: "Parrot", piece: "Map piece", crew: t.ev.k }[t.ev.t]; }
 
   // ---------- render ----------
   function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; $("#streak").innerHTML = ""; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
     $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
-    const sv = saved();
-    $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(Math.max(0, st.goal - sv)); $("#sStep").textContent = st.pos;
-    $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
-    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · started ${A.niceDate(st.start)}`;
+    const s = saved();
+    $("#sSaved").textContent = A.num(s); $("#sLeft").textContent = A.num(Math.max(0, st.goal - s)); $("#sStep").textContent = st.pos;
+    $("#prog").style.width = Math.min(100, s / st.goal * 100) + "%";
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · set sail ${A.niceDate(st.start)}`;
+    $("#crewRow").innerHTML = st.got.crew.length ? `<span class="cap" style="align-self:center">Crew:</span>` + st.got.crew.map(c => `<span title="${c}">${ICON.crew}</span>`).join("") : "";
+    const n = F.streak(st.log.map(l => l.at).filter(Boolean)); $("#streak").innerHTML = n > 1 ? F.flameSVG(n) : "";
     const hs = $("#hintSlot"); hs.innerHTML = ""; const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
-    const lb = st.meta && st.meta.lastBackup;
-    if (A.storageOK() && lb && E.dayIndex(lb, E.todayISO()) >= 7 && st.log.length) { const b = document.createElement("div"); b.className = "banner"; b.innerHTML = "It's been a week. <b>Tap Save code</b> and keep the newest code somewhere safe."; hs.appendChild(b); }
+    const nb = F.backupNudge(st.meta, st.log.length, openCode); if (nb) hs.appendChild(nb);
     renderRoll(); renderMap(); renderLog();
   }
-  function dieHTML(n, cls) { return `<div class="die ${cls || ""}" aria-label="Die shows ${n}">${[...Array(9)].map((_, i) => `<i style="visibility:${(PIPS[n] || []).includes(i) ? "visible" : "hidden"}"></i>`).join("")}</div>`; }
+  const dieHTML = (n, cls) => `<div class="die ${cls || ""}" aria-label="Die shows ${n}">${[...Array(9)].map((_, i) => `<i style="visibility:${(PIPS[n] || []).includes(i) ? "visible" : "hidden"}"></i>`).join("")}</div>`;
+
   function renderRoll() {
     const P = $("#rollPanel");
-    if (st.pos >= 100 && saved() < st.goal) {
-      P.innerHTML = `<p class="amount">You reached the treasure!</p><p>You're <b>${A.num(st.goal - saved())}</b> short of your goal because some days were saved differently. Add it with <b>Saved some extra</b> below whenever you're ready.</p>`; return;
+    if (st.event) return renderEvent();
+    if (st.pos >= 100) {
+      const short = Math.max(0, st.goal - saved());
+      P.innerHTML = `<div class="evicon">${TREASURE_ICON[0]}</div><p class="amount">Treasure found!</p>
+        <p>You reached step 100 and saved <b>${A.num(saved())}</b>. You found <b>${st.got.treasures.length} of 12</b> treasures and <b>${st.got.pieces.length} of 4</b> map pieces.</p>
+        ${short > 0 ? `<p class="banner" style="text-align:left">You're <b>${A.num(short)}</b> short of your goal because some days were saved differently. Add it with <b>Saved some extra</b> below whenever you're ready.</p>` : ""}
+        <button class="wide" id="seeLog">Open the ship's log</button>`;
+      $("#seeLog").onclick = openLog; return;
     }
-    if (st.pos >= 100 || saved() >= st.goal) {
-      P.innerHTML = `<p class="amount">Treasure found!</p><p>You reached step 100 and saved <b>${A.num(saved())}</b>.</p><p class="hint">Tap Settings to start a new map. Save your code first if you'd like a record.</p>`; return;
-    }
-    if (st.pending) {
-      const n = st.pending.roll, max = Math.min(n, 100 - st.pos);
-      const a = stepsAmount(max);
-      const opts = [];
-      for (let k = max - 1; k >= 1; k--) opts.push(`<button class="ghost" data-k="${k}">Only ${k} step${k > 1 ? "s" : ""}: save ${A.num(stepsAmount(k))}</button>`);
-      P.innerHTML = `${dieHTML(n, st.pending.anim ? "roll" : "")}
-        <p class="cap" style="margin:0">${A.niceDate(st.pending.d)} · you rolled ${n}</p>
-        <p class="amount" style="margin:4px 0">${a > 0 ? "Save " + A.num(a) : "Nothing to save"}</p>
-        <p style="margin:0 0 10px">Move ${max} step${max > 1 ? "s" : ""}: to step ${st.pos + max}.</p>
-        <button class="wide" id="go">${a > 0 ? "I saved it" : "OK"}</button>
-        ${opts.length ? `<p class="hint" style="margin:10px 0 0">Too much today? Move fewer steps. The rest of the map adjusts.</p><div class="opts">${opts.join("")}</div>` : ""}
-        <details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
-          <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
-          <p class="hint">No problem. The steps still ahead adjust so you still reach your goal.</p></details>`;
-      delete st.pending.anim;
-      $("#go").onclick = () => move(max, a);
-      P.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = Number(b.dataset.k); move(k, stepsAmount(k)); });
-      $("#diffBtn").onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } move(max, E.roundTo(v, st.step)); };
-      return;
-    }
+    if (st.pending) return renderPending();
+    if (st.rolled) return renderChoice();
     const d = due();
     if (d <= 0) {
       const later = E.dayIndex(E.todayISO(), st.start) > 0;
-      P.innerHTML = later ? `<p class="amount">Starts ${A.niceDate(st.start)}</p><p>Come back then for your first roll.</p>` : `<p class="amount">Done for today</p><p>Your next roll is ready tomorrow.</p>`;
+      P.innerHTML = later ? `<p class="amount" style="font-size:28px">Sets sail ${A.niceDate(st.start)}</p><p>Come back then for your first roll.</p>`
+        : `<p class="amount" style="font-size:28px">Done for today</p><p>Your next roll is ready tomorrow.</p>${teaser()}`;
       return;
     }
-    P.innerHTML = `${dieHTML(0)}<p style="margin:0 0 8px">${d > 1 ? `<b>${d} rolls are waiting</b> (you missed ${d - 1} day${d > 2 ? "s" : ""}).` : "Today's roll is ready."}</p><button class="wide" id="rollBtn" style="min-height:56px;font-size:18px">Roll the die</button>`;
-    $("#rollBtn").onclick = () => { st.pending = { roll: rollFor(st.log.length), d: E.addDays(st.start, st.log.length), anim: !matchMedia("(prefers-reduced-motion: reduce)").matches }; save(); renderRoll(); renderMap(); };
+    P.innerHTML = `<div class="dice">${dieHTML(0)}${dieHTML(0)}</div><p style="margin:0 0 8px">${d > 1 ? `<b>${d} rolls are waiting</b> (you missed ${d - 1} day${d > 2 ? "s" : ""}).` : "Today's roll is ready."}</p>
+      <button class="wide" id="rollBtn" style="min-height:56px;font-size:18px">Roll the dice</button>`;
+    $("#rollBtn").onclick = () => {
+      st.rolled = { dice: rollFor(st.log.length), d: E.addDays(st.start, st.log.length) }; save();
+      if (!F.reduced()) { P.querySelectorAll(".die").forEach((el, i) => { el.outerHTML = dieHTML(st.rolled.dice[i], "roll"); }); setTimeout(() => { renderChoice(); renderMap(); }, 720); }
+      else { renderChoice(); renderMap(); }
+    };
   }
-  function move(k, a) {
-    const p = st.pending; if (!p) return;
-    st.log.push({ d: p.d, roll: p.roll, from: st.pos + 1, moved: k, a });
-    st.pos += k; delete st.pending; save();
-    const gem = TILES.slice(st.pos - k, st.pos).some(t => t.gem);
-    A.toast(gem ? "You found a gem! ★" : a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.");
-    render();
+  function teaser() {
+    const ahead = TILES.slice(st.pos, st.pos + 6);
+    const ch = ahead.findIndex(t => t.ev && t.ev.t === "chest");
+    let t = ch >= 0 ? `A chest is ${ch + 1} step${ch ? "s" : ""} ahead. Can you land on it?` : "";
+    if (!t) { const pa = ahead.findIndex(t => t.ev && t.ev.t === "parrot"); if (pa >= 0) t = `The parrot is waiting ${pa + 1} step${pa ? "s" : ""} ahead.`; }
+    if (!t) { const nc = [25, 50, 75].find(n => n > st.pos); if (nc) t = `Your ${SSMap.CREW[nc].toLowerCase()} joins at step ${nc}.`; else t = `${100 - st.pos} steps to the treasure.`; }
+    return `<p class="teaser">${t}</p>`;
   }
-  function renderMap() {
+  function renderChoice() {
+    const P = $("#rollPanel"), r = st.rolled;
+    const opts = r.dice.map((f, i) => {
+      const k = Math.min(stepsOf(f), 100 - st.pos), land = TILES[st.pos + k - 1], a = stepsAmount(k);
+      return { i, f, k, land, a };
+    });
+    const same = opts[0].k === opts[1].k;
+    P.innerHTML = `<p class="cap" style="margin:0">${A.niceDate(r.d)}</p><p style="margin:4px 0 0"><b>Pick a die.</b> 1–2 moves 1 step, 3–4 moves 2, 5–6 moves 3.</p>
+      <div class="choice">${opts.map(o => `<button data-i="${o.i}" aria-label="Die ${o.f}: move ${o.k}, save ${A.num(o.a)}${evName(o.land) ? ", land on " + evName(o.land) : ""}">
+        ${dieHTML(o.f)}<span class="lt">Move ${o.k} · step ${o.land.n}</span><b>Save ${A.num(o.a)}</b>
+        <span class="lt" style="display:flex;align-items:center;gap:4px">${evIcon(o.land) ? `<span class="ic">${evIcon(o.land)}</span>Land on: ${evName(o.land)}` : o.land.gem ? "Picks up a gem" : "&nbsp;"}</span></button>`).join("")}</div>
+      ${same ? `<p class="hint">Both dice move the same. Either is fine.</p>` : ""}`;
+    P.querySelectorAll(".choice button").forEach(b => b.onclick = () => { const o = opts[Number(b.dataset.i)]; st.pending = { roll: o.f, k: o.k, d: r.d, max: o.k }; delete st.rolled; save(); renderRoll(); renderMap(); });
+    P.querySelectorAll(".choice button").forEach(b => { b.onmouseenter = b.onfocus = () => renderMap(opts[Number(b.dataset.i)].k); });
+  }
+  function renderPending() {
+    const P = $("#rollPanel"), p = st.pending, k = p.k, a = stepsAmount(k), land = TILES[st.pos + k - 1];
+    const fewer = []; for (let j = k - 1; j >= 1; j--) fewer.push(`<button class="ghost" data-k="${j}">Only ${j} step${j > 1 ? "s" : ""}: save ${A.num(stepsAmount(j))}</button>`);
+    P.innerHTML = `${dieHTML(p.roll)}<p class="cap" style="margin:0">${A.niceDate(p.d)} · move ${k} to step ${land.n}${evName(land) ? " · " + evName(land) : ""}</p>
+      <p class="amount" style="margin:4px 0">${a > 0 ? "Save " + A.num(a) : "Nothing to save"}</p>
+      <button class="wide" id="go">${a > 0 ? "I saved it" : "OK"}</button>
+      ${fewer.length ? `<p class="hint" style="margin:10px 0 0">Too much today? Move fewer steps. The rest of the map adjusts.</p><div class="opts">${fewer.join("")}</div>` : ""}
+      <details style="margin-top:10px;text-align:left"><summary class="muted" style="cursor:pointer;min-height:44px;line-height:44px">I saved a different amount</summary>
+        <div class="row"><input id="diff" inputmode="decimal" placeholder="${A.num(a)}" aria-label="Amount you saved"><button id="diffBtn" style="flex:0 0 auto">Save</button></div>
+        <p class="hint">No problem. The steps still ahead adjust so you still reach your goal.</p></details>`;
+    $("#go").onclick = () => move(k, a);
+    P.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const j = Number(b.dataset.k); st.pending.k = j; save(); renderPending(); renderMap(); });
+    $("#diffBtn").onclick = () => { const v = A.parseNum($("#diff").value); if (!(v >= 0)) { A.toast("Type the amount you saved."); return; } move(k, E.roundTo(v, st.step)); };
+  }
+  async function move(k, a) {
+    const p = st.pending; if (!p || busy) return; busy = true;
+    const from = st.pos;
+    st.log.push({ d: p.d, roll: p.roll, from: from + 1, moved: k, a, at: E.todayISO() });
+    st.pos += k; delete st.pending;
+    const passed = TILES.slice(from, st.pos), land = TILES[st.pos - 1];
+    const news = [];
+    for (const t of passed) {
+      if (t.ev && t.ev.t === "piece" && !st.got.pieces.includes(t.ev.k)) { st.got.pieces.push(t.ev.k); news.push({ kicker: "Map piece", art: ICON.piece, title: `Map piece ${st.got.pieces.length} of 4`, body: st.got.pieces.length === 4 ? "The map is complete. The hidden cove is now on your ship's log." : "Find all four to reveal the hidden cove." }); }
+      if (t.ev && t.ev.t === "crew" && !st.got.crew.includes(t.ev.k)) { st.got.crew.push(t.ev.k); news.push({ kicker: "New crew member", art: ICON.crew, title: `The ${t.ev.k.toLowerCase()} joins your crew`, body: { Cook: "Ship's biscuits for everyone.", Lookout: "Land ho! Sharp eyes from now on.", Navigator: "The treasure is close. Keep going." }[t.ev.k] }); }
+    }
+    const gems = passed.filter(t => t.gem).length;
+    if (land.ev && (land.ev.t === "chest" || land.ev.t === "parrot")) st.event = { t: land.ev.t, k: land.ev.k };
+    save(); render();
+    A.toast(gems ? `You picked up ${gems > 1 ? gems + " gems" : "a gem"} ★` : a > 0 ? "Nice. " + A.num(a) + " saved." : "Logged.");
+    for (const n of news) await F.celebrate(n);
+    if (st.pos >= 100) await F.celebrate({ kicker: "Step 100", art: ICON.ship, title: "You made it to the treasure!", body: `You saved ${A.num(saved())}.`, button: "Wonderful" });
+    busy = false;
+  }
+
+  // ---------- events on the tile you land on ----------
+  function renderEvent() {
+    const P = $("#rollPanel"), ev = st.event;
+    if (ev.t === "chest") {
+      const spot = SSMap.chestSpot(ev.k);
+      if (ev.dug == null) {
+        P.innerHTML = `<div class="evicon">${ICON.chest}</div><p class="amount" style="font-size:28px">You landed on a chest!</p>
+          <p style="margin:0">The treasure is buried in one of these three spots. Where will you dig?</p>
+          <div class="sand">${[0, 1, 2].map(i => `<button data-i="${i}">Dig here</button>`).join("")}</div>`;
+        P.querySelectorAll(".sand button").forEach(b => b.onclick = () => dig(Number(b.dataset.i)));
+        return;
+      }
+      const finds = ["shell", "glass", "bottle"], name = { shell: "a shell", glass: "sea glass", bottle: "a bottle with a note" };
+      const res = [0, 1, 2].map(i => i === spot ? `<div class="res">${TREASURE_ICON[ev.k]}<b>${SSMap.TREASURES[ev.k]}</b></div>` : `<div class="res">${ICON[finds[(i + ev.k) % 3]]}${name[finds[(i + ev.k) % 3]]}</div>`);
+      const got = ev.dug === spot;
+      P.innerHTML = `<p class="amount" style="font-size:28px">${got ? "Treasure!" : "Not this time"}</p>
+        <div class="sand">${res.join("")}</div>
+        <p>${got ? `The <b>${SSMap.TREASURES[ev.k].toLowerCase()}</b> goes in your ship's log.` : `You found ${name[finds[(ev.dug + ev.k) % 3]]}. The ${SSMap.TREASURES[ev.k].toLowerCase()} was in the other spot.`}</p>
+        ${got || finds[(ev.dug + ev.k) % 3] !== "bottle" ? "" : `<p class="banner" style="text-align:left"><b>The note says:</b> ${tipNote(ev.k)}</p>`}
+        <button class="wide" id="evDone">Back to the map</button>`;
+      $("#evDone").onclick = () => { delete st.event; save(); render(); };
+      return;
+    }
+    if (ev.t === "parrot") {
+      if (ev.qi == null) ev.qi = (st.got.quizSeen + hashN(st.seed)) % QUIZ.length;
+      const q = QUIZ[ev.qi];
+      const order = ev.order || (ev.order = E.shuffle([1, 2, 3], E.rng(st.seed + ":q" + ev.k)));
+      P.innerHTML = `<div class="evicon">${ICON.parrot}</div><p class="cap" style="margin:0">The parrot asks</p><p class="amount" style="font-size:22px;line-height:28px;margin:6px 0 10px">${q[0]}</p>
+        <div class="quiz">${order.map(j => `<button data-j="${j}" ${ev.answer ? "disabled" : ""} class="${ev.answer ? (j === 1 ? "right" : j === ev.answer ? "wrong" : "") : ""}">${q[j]}</button>`).join("")}</div>
+        ${ev.answer ? `<p style="margin:10px 0">${ev.answer === 1 ? "Squawk! Right! A feather for your hat." : "Squawk! Not quite. The right answer is marked in green."}</p><button class="wide" id="evDone">Back to the map</button>` : ""}`;
+      save();
+      P.querySelectorAll(".quiz button").forEach(b => b.onclick = () => {
+        ev.answer = Number(b.dataset.j); st.got.quizSeen++;
+        if (ev.answer === 1) { st.got.feathers++; F.burst(b); }
+        save(); renderEvent();
+      });
+      const done = $("#evDone"); if (done) done.onclick = () => { delete st.event; save(); render(); };
+    }
+  }
+  function hashN(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
+  function tipNote(k) { return ["Write down every spend for one week. It's eye-opening.", "Before you buy, ask: would I buy this at full price?", "Keep a little 'fun money' so saving never feels like a punishment.", "Unsubscribe from one shop's emails today.", "Plan three dinners from what's already in the cupboard.", "Set your savings to move on payday, before you can spend it."][k % 6]; }
+  async function dig(i) {
+    const ev = st.event; if (ev.dug != null) return;
+    ev.dug = i; const spot = SSMap.chestSpot(ev.k), finds = ["shell", "glass", "bottle"];
+    if (i === spot) { if (!st.got.treasures.includes(ev.k)) st.got.treasures.push(ev.k); }
+    else st.got.finds[finds[(i + ev.k) % 3]]++;
+    save(); renderEvent();
+    if (i === spot) await F.celebrate({ kicker: "Treasure", art: TREASURE_ICON[ev.k], title: SSMap.TREASURES[ev.k], body: `${st.got.treasures.length} of 12 treasures found.`, button: "Into the log" });
+  }
+
+  function renderMap(preview) {
     const m = $("#map"); m.innerHTML = "";
-    // snake: row 0 is steps 1-10 left to right, row 1 is 11-20 right to left, ...
     const order = [];
     for (let r = 0; r < 10; r++) { const row = []; for (let c = 0; c < 10; c++) row.push(r * 10 + c); if (r % 2) row.reverse(); order.push(...row); }
-    const nextUp = st.pending ? Math.min(st.pending.roll, 100 - st.pos) : 0;
+    const nextUp = preview || (st.pending ? st.pending.k : 0);
     for (const i of order) {
-      const t = TILES[i];
-      const cls = ["t"]; if (t.gem) cls.push("gem"); if (t.n === 1 || t.n % 10 === 0) cls.push("ten"); if (i < st.pos) cls.push("done"); if (i === st.pos - 1) cls.push("here"); if (i >= st.pos && i < st.pos + nextUp) cls.push("next"); if (i === 99 && i >= st.pos) cls.push("end");
-      m.insertAdjacentHTML("beforeend", `<div class="${cls.join(" ")}" aria-label="Step ${t.n}, ${t.coins} coins${t.gem ? ", gem" : ""}"><span class="no">${t.n}</span><span class="c">${i === 99 ? "🏁" : t.coins}</span></div>`);
+      const t = TILES[i], ic = evIcon(t);
+      const cls = ["t"]; if (ic) cls.push("ev"); if (t.gem) cls.push("gem"); if (i < st.pos) cls.push("done"); if (i === st.pos - 1) cls.push("here");
+      if (nextUp && i >= st.pos && i < st.pos + nextUp) cls.push(i === st.pos + nextUp - 1 ? "land" : "next");
+      if (i === 99) cls.push("end");
+      m.insertAdjacentHTML("beforeend", `<div class="${cls.join(" ")}" aria-label="Step ${t.n}, ${t.coins} coins${evName(t) ? ", " + evName(t) : ""}">${i === st.pos - 1 ? `<span class="ic">${ICON.ship}</span>` : ic ? `<span class="ic">${ic}</span>` : ""}<span class="c">${t.coins}</span></div>`);
     }
     const g = TILES.slice(0, st.pos).filter(t => t.gem).length;
-    $("#gems").textContent = `Gems found: ${g} of 10.`;
+    $("#found").textContent = `Gems ${g} of 10 · Treasures ${st.got.treasures.length} of 12 · Map pieces ${st.got.pieces.length} of 4`;
   }
   function renderLog() {
     const rows = st.log.map((d, i) => `<tr><td>${i + 1} · ${A.niceDate(d.d)}</td><td>${d.from}${d.moved > 1 ? "–" + (d.from + d.moved - 1) : ""}</td><td>${A.num(d.a)}</td></tr>`);
     st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
-    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Roll the die above.</td></tr>";
+    $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Roll the dice above.</td></tr>";
+  }
+  function openLog() {
+    const g = TILES.slice(0, st.pos).filter(t => t.gem).length;
+    const tr = SSMap.TREASURES.map((n, i) => `<div class="it${st.got.treasures.includes(i) ? "" : " no"}">${TREASURE_ICON[i]}<b>${st.got.treasures.includes(i) ? n : "?"}</b></div>`).join("");
+    const crew = ["Cook", "Lookout", "Navigator"].map(c => `<div class="it${st.got.crew.includes(c) ? "" : " no"}">${ICON.crew}<b>${c}</b></div>`).join("");
+    const cove = st.got.pieces.length === 4;
+    F.sheet("Ship's log", `<h2 style="margin-top:0">Treasures</h2><p class="hint">Land on a chest and dig in the right spot.</p><div class="collect">${tr}</div>
+      <h2>Crew</h2><div class="collect">${crew}</div>
+      <h2>The hidden cove</h2><div class="collect"><div class="it${cove ? "" : " no"}" style="grid-column:span 2">${ICON.piece}<b>${cove ? "Revealed! Four pieces found." : st.got.pieces.length + " of 4 map pieces"}</b></div></div>
+      <h2>Little finds</h2><div class="collect">
+        <div class="it">${ICON.feather}<b>${st.got.feathers}</b>parrot feathers</div>
+        <div class="it">${ICON.shell}<b>${st.got.finds.shell}</b>shells</div>
+        <div class="it">${ICON.glass}<b>${st.got.finds.glass}</b>sea glass</div>
+        <div class="it">${ICON.bottle}<b>${st.got.finds.bottle}</b>notes in bottles</div>
+        <div class="it"><svg viewBox="0 0 48 48"><path d="M24 6l5 12 13 1-10 8 4 13-12-7-12 7 4-13-10-8 13-1z" fill="#E3A93C" stroke="#0E2E33" stroke-width="2"/></svg><b>${g} of 10</b>gems</div></div>`);
   }
   $("#extraBtn").onclick = () => { const v = A.parseNum($("#extra").value); if (!(v > 0)) { A.toast("Type the extra amount."); return; } st.extras.push({ d: E.todayISO(), a: E.roundTo(v, st.step) }); $("#extra").value = ""; save(); render(); A.toast("Extra added."); };
+  $("#colBtn").onclick = openLog;
   $("#setBtn").onclick = () => $("#settings").showModal();
   $("#setClose").onclick = () => $("#settings").close();
   $("#reset").onclick = () => { const b = $("#reset"); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Tap again to delete"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start a new map"; }, 4000); return; } A.store.del(KEY); st = null; $("#settings").close(); render(); };
   const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; save(); render(); }, TITLE);
-  $("#codeBtn").onclick = () => codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && st) render(); });
+  function openCode() { codeDlg._open(st, () => { st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save(); }); }
+  F.backupBlock($("#settings"), openCode);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && st && !busy) render(); });
   render();
   A.registerSW("../sw.js");
+  window.__map = { get st() { return st; } };
 })();
 </script>
 </body>
