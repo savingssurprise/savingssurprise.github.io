@@ -44,6 +44,24 @@
     }
     return a;
   }
+  /* Take up to n items whose key() is different for each.
+     Offering someone a choice between two identical options is not a choice;
+     every game that shows N options must route them through this. */
+  function distinctBy(items, n, key) {
+    const seen = new Set(), out = [];
+    for (const it of items) {
+      const k = key(it);
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(it);
+      if (out.length === n) return out;
+    }
+    // Not enough distinct kinds left (end of a challenge): top up rather than block.
+    for (const it of items) {
+      if (out.indexOf(it) === -1) { out.push(it); if (out.length === n) break; }
+    }
+    return out;
+  }
+
   function newSeed() {
     const c = (typeof crypto !== "undefined" && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(2)) : [Date.now(), Math.random() * 1e9];
     return (c[0] >>> 0).toString(36) + (c[1] >>> 0).toString(36);
@@ -76,7 +94,18 @@
     return y + "-" + String(m).padStart(2, "0") + "-" + String(dd).padStart(2, "0");
   }
   function parseISO(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d, 12); }
-  function todayISO(now) { return iso(now || new Date()); }
+  /* Test clock. Shifts only what "today" means, in whole days, so a tester can
+     walk a 60-day challenge in a minute while every other date rule — streaks,
+     missed days, rollover — runs exactly the code a buyer runs. It stays 0
+     unless the test tooling sets it, and nothing else in the engine reads it. */
+  let clockShift = 0;
+  function setClockShift(n) { clockShift = Number(n) || 0; }
+  function getClockShift() { return clockShift; }
+  function todayISO(now) {
+    const d = now ? new Date(now) : new Date();
+    if (clockShift) d.setDate(d.getDate() + clockShift);
+    return iso(d);
+  }
   function addDays(s, n) { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); }
   function dayIndex(start, s) { // whole days from start to s, DST-safe (noon anchors)
     return Math.round((parseISO(s) - parseISO(start)) / 86400000);
@@ -203,8 +232,8 @@
   }
 
   const api = {
-    rng, shuffle, newSeed, roundTo, roundUp, cumRound, toSteps, fromSteps,
-    iso, parseISO, todayISO, addDays, dayIndex, daysInclusive,
+    rng, shuffle, distinctBy, newSeed, roundTo, roundUp, cumRound, toSteps, fromSteps,
+    iso, parseISO, todayISO, addDays, dayIndex, daysInclusive, setClockShift, getClockShift,
     balancedMultiset, plan, createChallenge, savedSoFar, remainingPlan, biggestDay,
     amountFor, record, addExtra, encode, decode
   };

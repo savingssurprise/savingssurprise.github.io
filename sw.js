@@ -1,6 +1,6 @@
 /* Savings Surprise offline support: keep a copy of the games after the first visit.
    Always try the network first so fixes arrive; fall back to the saved copy when offline. */
-const CACHE = "ss-v3";
+const CACHE = "ss-v9";
 const SHELL = ["./core/engine.js", "./core/app.js", "./core/fun.js", "./core/app.css"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {

@@ -38,6 +38,20 @@
   .amount{font-size:40px;font-weight:700;line-height:48px}
   #play .stats b{font-size:19px}
   .hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .run{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+  .run .pc{--w:84px}
+  .run .vs{font-size:13px;color:var(--muted);font-weight:600}
+  .hl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+  .hl button{min-height:64px;font-size:19px;font-weight:700;border-radius:16px}
+  .hl button .ar{font-size:24px;display:block;line-height:1}
+  .streak{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+  .streak i{width:13px;height:13px;border-radius:4px;background:var(--gold);border:1.5px solid #0E2E33;display:inline-block}
+  .pot{font-size:15px;font-weight:700}
+  .flipped{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:8px 0 0}
+  .flipped .pc{--w:34px}
+  .sup{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0 0}
+  .sup i{width:11px;height:11px;border-radius:50%;background:var(--gold);border:1.5px solid #0E2E33;display:inline-block}
+  .sup i.off{background:transparent;opacity:.35}
   .hall .it{border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px}
   .hall .it b{display:block;font-size:20px}
   .hall .it.no{opacity:.4}
@@ -46,7 +60,23 @@
   .backs button[aria-pressed=true] .pc{box-shadow:0 0 0 3px var(--gold)}
   .backs button:disabled{opacity:.4}
   .bigcard .pc{--w:110px;margin:0 auto}
-  .playnow{margin-top:30px}
+  .playnow{margin-top:30px}    .sdwrap{width:100%}
+    .sdwho{font:600 11px/1 var(--ui);letter-spacing:.07em;text-transform:uppercase;color:var(--ink-2);text-align:center;margin:10px 0 0}
+    .sdwho b{font-weight:700;color:var(--ink);letter-spacing:0;text-transform:none;font-size:13px}
+    .sdcards{margin:4px 0 0;flex-wrap:nowrap}
+    .sdcards .pc{--w:min(15vw,46px)}
+    .sdcards .pc.back{opacity:.9}
+    .stake{display:flex;gap:6px;justify-content:center;margin:8px 0 2px}
+    /* Same story as the offer cards in Countdown: app.css paints every button aqua in dark
+       mode, which made the picked stake and the unpicked ones identical. Matched in kind. */
+    .stake button,
+    :root[data-theme=dark] .stake button,
+    :root:not([data-theme=light]) .stake button{flex:1;max-width:72px;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 0;min-height:0;font:700 15px/1 var(--ui);color:var(--ink);cursor:pointer}
+    .stake button[aria-pressed=true],
+    :root[data-theme=dark] .stake button[aria-pressed=true],
+    :root:not([data-theme=light]) .stake button[aria-pressed=true]{border-color:var(--ink-2);background:var(--ink-2);color:#fff}
+    .stake button:disabled{opacity:.35;cursor:default}
+
 </style>
 </head>
 <body>
@@ -63,11 +93,8 @@
       <div class="hint">Any currency. Just the number.</div>
 
       <label for="len">How long?</label>
-      <select id="len">
-        <option value="13">13 days: one suit</option>
-        <option value="52" selected>52 days: a full deck</option>
-        <option value="364">364 days: seven decks, about a year</option>
-      </select>
+      <input id="len" inputmode="numeric" value="52" autocomplete="off">
+      <div class="hint">Any number of days from 7 to 364. 13 is one suit, 52 a full deck, 364 about a year.</div>
       <label style="font-weight:400;display:flex;gap:10px;align-items:center" id="jokRow"><input type="checkbox" id="jok" style="width:24px;min-height:24px"> Add the two Jokers: wild cards and rest days (2 extra days)</label>
 
       <label for="start">Start date</label>
@@ -96,6 +123,7 @@
       </div>
       <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
       <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
+      <p class="sup" id="chipRow"></p>
     </div>
 
     <div class="panel center">
@@ -148,7 +176,7 @@
 (function () {
   "use strict";
   const E = SSEngine, A = SSApp, F = SSFun, $ = A.$;
-  const KEY = "ss.deck.v2", TITLE = "Deck of Days", HAND = 5;
+  const KEY = "ss.deck.v3", OLDKEY = "ss.deck.v2", TITLE = "Deck of Days", HAND = 5, MAXCHIP = 6, STARTCHIP = 3;
   const SUITS = { H: { n: "Hearts", s: "♥", red: 1 }, D: { n: "Diamonds", s: "♦", red: 1 }, C: { n: "Clubs", s: "♣" }, S: { n: "Spades", s: "♠" } };
   const SVG = {
     H: '<svg viewBox="0 0 48 48" fill="none"><path d="M24 40C24 40 8 29 8 19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 10-16 21-16 21z" fill="#C14A38" stroke="#0E2E33" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -166,10 +194,14 @@
   const HBY = Object.fromEntries(HANDS.map(h => [h.k, h]));
   const BACKS = [
     { k: "aqua", n: "Lagoon", c: "#85CED1", p: "none", need: null },
-    { k: "coral", n: "Coral", c: "#E9A497", p: "repeating-linear-gradient(45deg,rgba(14,46,51,.18) 0 3px,transparent 3px 8px)", need: "H" },
-    { k: "gold", n: "Gold leaf", c: "#E3A93C", p: "radial-gradient(circle,rgba(14,46,51,.25) 1.5px,transparent 2px) 0 0/8px 8px", need: "D" },
-    { k: "forest", n: "Forest", c: "#7FB58A", p: "repeating-linear-gradient(0deg,rgba(14,46,51,.2) 0 2px,transparent 2px 7px)", need: "C" },
-    { k: "night", n: "Midnight", c: "#2F5B66", p: "radial-gradient(circle,rgba(255,253,249,.7) 1px,transparent 1.5px) 0 0/9px 9px", need: "S" }
+    /* These used to need a whole suit, which almost never happened: at 20 or 31 cards you
+       could not finish a suit at all, and at 52 it landed around day 45 of 52. Hands found
+       works at any length, and it rewards playing for hands, which is what the daily pick
+       is about. Unlocks are kept outside the challenge so the collection builds. */
+    { k: "coral", n: "Coral", c: "#E9A497", p: "repeating-linear-gradient(45deg,rgba(14,46,51,.18) 0 3px,transparent 3px 8px)", need: 2 },
+    { k: "gold", n: "Gold leaf", c: "#E3A93C", p: "radial-gradient(circle,rgba(14,46,51,.25) 1.5px,transparent 2px) 0 0/8px 8px", need: 3 },
+    { k: "forest", n: "Forest", c: "#7FB58A", p: "repeating-linear-gradient(0deg,rgba(14,46,51,.2) 0 2px,transparent 2px 7px)", need: 5 },
+    { k: "night", n: "Midnight", c: "#2F5B66", p: "radial-gradient(circle,rgba(255,253,249,.7) 1px,transparent 1.5px) 0 0/9px 9px", need: 7 }
   ];
   const face = c => c[0] === "X" ? 0 : RANKS.indexOf(c.slice(1)) + 1;
   const label = c => c[0] === "X" ? "Joker" : (c.slice(1) === "A" ? "Ace" : c.slice(1) === "J" ? "Jack" : c.slice(1) === "Q" ? "Queen" : c.slice(1) === "K" ? "King" : c.slice(1)) + " of " + SUITS[c[0]].n;
@@ -177,6 +209,7 @@
   const reduced = F.reduced;
 
   let st = A.store.get(KEY);
+  if (!st) { const old = A.store.get(OLDKEY); if (old && old.game === "deck") { st = Object.assign({}, old, { v: 3, chips: STARTCHIP }); A.store.set(KEY, st); } }
   let sel = null, busy = false;
 
   // ---------- theme ----------
@@ -231,37 +264,43 @@
   }
 
   // ---------- deck ----------
+  /* Any length. Whole shuffled decks are dealt out and trimmed to the number of days
+     asked for; the amounts come from E.plan over the cards that actually exist, so the
+     goal still lands exactly whatever the length. 13 is still one suit, 52 still a
+     whole deck summing to 364 points. */
   function buildOrder(len, jokers, seed) {
     const r = E.rng(seed);
     const one = suits => { const a = []; for (const s of suits) for (const k of RANKS) a.push(s + k); return a; };
     let order = [];
-    if (len === 13) { const s = ["H", "D", "C", "S"][Math.floor(r() * 4)]; order = E.shuffle(one([s]), r); }
-    else if (len === 52) { order = E.shuffle(one(["H", "D", "C", "S"]).concat(jokers ? ["XA", "XB"] : []), r); }
-    else { for (let p = 0; p < 7; p++) order = order.concat(E.shuffle(one(["H", "D", "C", "S"]), r)); }
+    if (len === 13) order = E.shuffle(one([["H", "D", "C", "S"][Math.floor(r() * 4)]]), r);
+    else { while (order.length < len) order = order.concat(E.shuffle(one(["H", "D", "C", "S"]), r)); order = order.slice(0, len); }
+    if (jokers) { order = order.concat(["XA", "XB"]); order = E.shuffle(order, r); }
     return order;
   }
-  const pointsOf = len => len === 13 ? 91 : len === 52 ? 364 : 2548;
+  const pointsOf = order => order.reduce((t, c) => t + face(c), 0);
 
   // ---------- setup ----------
   function readSetup() {
     const step = Number($("#step").value);
     const goalRaw = A.parseNum($("#goal").value);
-    const len = Number($("#len").value);
-    const jok = len === 52 && $("#jok").checked;
+    let len = Math.floor(A.parseNum($("#len").value));
+    if (!(len >= 7)) len = 7; if (len > 364) len = 364;
+    const jok = len >= 26 && $("#jok").checked;
     const capRaw = A.parseNum($("#cap").value);
     const start = $("#start").value || E.todayISO();
     return { step, goalRaw, len, jok, cap: isFinite(capRaw) && capRaw > 0 ? E.roundTo(capRaw, step) : null, start };
   }
   function previewSetup() {
     const s = readSetup();
-    $("#jokRow").hidden = s.len !== 52;
+    $("#jokRow").hidden = s.len < 26;
     const p = $("#preview");
     if (!(s.goalRaw > 0)) { p.innerHTML = "<p class='muted' style='margin:0'>Type your goal to see how it works out.</p>"; $("#startBtn").disabled = true; return null; }
     const goal = E.roundTo(s.goalRaw, s.step) || s.step;
     const days = s.len + (s.jok ? 2 : 0);
+    void days;
     const end = E.addDays(s.start, days - 1);
-    const unit = goal / pointsOf(s.len);
     const order = buildOrder(s.len, s.jok, "preview");
+    const unit = goal / Math.max(1, pointsOf(order));
     let pl = E.plan(order.map(face), goal, s.step, s.cap), capNote = "", usedCap = s.cap;
     if (!pl.ok) { usedCap = pl.minCap; capNote = `<p class="banner warn" style="margin:8px 0 0">With a limit of ${A.num(s.cap)}, the cards can't reach ${A.num(goal)} in ${days} days. We'll use <b>${A.num(pl.minCap)}</b> as your limit instead, or you can pick a longer challenge.</p>`; pl = E.plan(order.map(face), goal, s.step, pl.minCap); }
     const biggest = Math.max(...pl.amounts);
@@ -276,8 +315,8 @@
   $("#startBtn").onclick = () => {
     const s = previewSetup(); if (!s) return;
     const seed = E.newSeed(), order = buildOrder(s.len, s.jok, seed);
-    st = { v: 2, game: "deck", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, jokers: s.jok, seed, order,
-      dealt: Math.min(HAND, order.length), hand: order.slice(0, HAND), played: [], extras: [], hall: {}, back: "aqua",
+    st = { v: 3, game: "deck", goal: s.goal, step: s.step, cap: s.cap || null, start: s.start, len: s.len, jokers: s.jok, seed, order,
+      dealt: Math.min(HAND, order.length), hand: order.slice(0, HAND), played: [], extras: [], hall: {}, back: "aqua", chips: STARTCHIP, rest: 0, restLog: [], sdDone: 0,
       meta: { created: E.todayISO(), lastBackup: E.todayISO() } };
     save(); render(); window.scrollTo(0, 0);
   };
@@ -298,10 +337,27 @@
     return { a: pl.amounts[0] || 0, raised };
   }
   function dueCount() {
+    // A rest day is a day with no card, so it pushes the finish out by one rather than
+    // dropping a card. Every card still gets played, so the goal still lands exactly.
+    const rested = (st.restLog || []).length;
     const elapsed = E.dayIndex(st.start, E.todayISO()) + 1;
-    return Math.max(0, Math.min(st.order.length, elapsed) - st.played.length);
+    return Math.max(0, Math.min(st.order.length + rested, elapsed) - st.played.length - rested);
   }
-  function suitDone(s) { const got = new Set(st.played.filter(p => p.c[0] === s).map(p => p.c)); return RANKS.every(r => got.has(s + r)); }
+  /* Kept under its own key, not in the challenge, so backs you have earned are still
+     yours when you start a new one. A challenge that is deleted does not take them with it. */
+  const BKEY = "ss.deck.backs";
+  const backsOwned = () => A.store.get(BKEY) || [];
+  const ownBack = k => { const o = backsOwned(); if (!o.includes(k)) A.store.set(BKEY, o.concat(k)); };
+  const handsFound = () => HANDS.filter(h => st.hall[h.k]).length;
+  const backOk = b => !b.need || backsOwned().includes(b.k);
+  /* Owning a back is worked out from the hands found, not only caught at the moment one is
+     made. A challenge restored from a code, or one started before this rule existed, still
+     gets the backs it has earned instead of waiting for the next hand. */
+  function syncBacks() {
+    if (!st || !st.hall) return;
+    const f = handsFound();
+    for (const b of BACKS) if (b.need && f >= b.need) ownBack(b.k);
+  }
   function backStyle(k) { const b = BACKS.find(x => x.k === k) || BACKS[0]; return `--cb:${b.c};--cbp:${b.p}`; }
 
   // ---------- render ----------
@@ -309,18 +365,27 @@
     const red = c[0] === "H" || c[0] === "D", v = c[0] === "X" ? "★" : c.slice(1);
     return `<span class="v">${v}</span><span class="m">${SVG[c[0]]}</span><span class="v r">${v}</span>`;
   }
+  function renderChips() {
+    const el = $("#chipRow"); if (!el) return;
+    // The caption never says nothing: once the rest days are used up, chips are for swaps.
+    const goal = !st.order ? ""
+      : restWon() < restCap() ? ` <span class="cap">· a full bar buys a rest day</span>`
+      : ` <span class="cap">· spend them on swaps</span>`;
+    el.innerHTML = `<span class="cap">Chips</span> ` + [...Array(MAXCHIP)].map((_, i) => `<i class="${i < (st.chips || 0) ? "" : "off"}"></i>`).join("") + goal;
+  }
   function render() {
+    syncBacks();
     if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; $("#streak").innerHTML = ""; if (!$("#start").value) $("#start").value = E.todayISO(); previewSetup(); return; }
     $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
     const sv = saved(), left = Math.max(0, st.goal - sv);
     $("#sSaved").textContent = A.num(sv); $("#sLeft").textContent = A.num(left); $("#sCards").textContent = st.order.length - st.played.length;
     $("#prog").style.width = Math.min(100, sv / st.goal * 100) + "%";
-    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(E.addDays(st.start, st.order.length - 1))}`;
+    $("#sGoal").textContent = `Goal ${A.num(st.goal)} · ${A.niceDate(st.start)} to ${A.niceDate(E.addDays(st.start, st.order.length - 1 + (st.restLog || []).length))}`;
     const n = F.streak(st.played.map(p => p.at).filter(Boolean)); $("#streak").innerHTML = n > 1 ? F.flameSVG(n) : "";
     const hs = $("#hintSlot"); hs.innerHTML = "";
     const ih = A.installHint(KEY); if (ih) hs.appendChild(ih);
     const nb = F.backupNudge(st.meta, st.played.length, openCode); if (nb) hs.appendChild(nb);
-    renderTable(); renderHand(); renderLog();
+    renderChips(); renderTable(); renderHand(); renderLog();
   }
   function renderTable(justNow) {
     const last = st.played.slice(-5).map(p => p.c);
@@ -331,10 +396,23 @@
     }
     $("#table").innerHTML = h;
     const hh = last.length ? evalHand(last) : null;
-    $("#best").textContent = hh ? "On the table: " + hh.n : last.length ? "No hand on the table yet" : "Play your first card to start the table";
+    $("#best").textContent = hh ? "On the table: " + hh.n
+      : last.length >= HAND ? "On the table: high card"
+      : last.length ? "No hand on the table yet" : "Play your first card to start the table";
   }
   function renderHand() {
     const area = $("#handArea"), hand = $("#hand"), top = $("#handTop");
+    // Anything the day still owes is played out before the end screen, or the last
+    // showdown of a challenge would vanish behind "Goal reached!" and never be played.
+    if (st.sd) return renderShowdown();
+    if (st.run && !st.run.done) return renderRun();
+    if (st.pending) return renderPending();
+    if (sdDue()) {
+      startShowdown(); save();
+      const r = renderShowdown();
+      setTimeout(() => $("#handArea").scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }), 60);
+      return r;
+    }
     const done = st.played.length >= st.order.length;
     if (done) {
       hand.innerHTML = ""; top.innerHTML = "";
@@ -342,12 +420,17 @@
       area.innerHTML = `<p class="amount">Goal reached!</p><p>You saved <b>${A.num(saved())}</b> and played every card. You found <b>${found} of ${HANDS.length}</b> poker hands along the way.</p><button class="wide" id="seeHall">See your Hall of Hands</button>`;
       $("#seeHall").onclick = openHall; return;
     }
-    if (st.pending) return renderPending();
     const due = dueCount();
     const startsLater = E.dayIndex(E.todayISO(), st.start) > 0;
     const deckLeft = st.order.length - st.dealt;
     top.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><p class="cap" style="margin:0">Your hand</p>
-      <span class="cap" style="display:flex;align-items:center;gap:8px">${deckLeft ? `<span class="pc back" style="--w:24px;padding:0"></span>${deckLeft} in the deck` : "Deck empty"}</span></div>`;
+      <span class="cap" style="display:flex;align-items:center;gap:8px">${deckLeft ? `<span class="pc back" style="--w:24px;padding:0"></span>${deckLeft} in the deck` : "Deck empty"}</span></div>`
+      + (((st.rest || 0) > 0 && due > 0 && !(st.restLog || []).includes(E.todayISO())) ? `<button class="ghost wide" id="restBtn" style="margin-top:8px">Take a rest day \u00b7 ${st.rest} in hand</button>` : "")
+      + (canBuyRest() ? `<button class="ghost wide" id="buyRestBtn" style="margin-top:8px">Trade ${RESTCOST} chips for a rest day</button>` : "");
+      + (((st.chips || 0) >= MAXCHIP && !st.swaps && due > 0 && st.dealt < st.order.length)
+        ? `<p class="hint" style="margin:8px 0 0">Your chips are full. Tap any card below to see what one buys you.</p>` : "");
+    const rb = $("#restBtn"); if (rb) rb.onclick = takeRest;
+    const bb2 = $("#buyRestBtn"); if (bb2) bb2.onclick = buyRest;
     const can = due > 0;
     hand.innerHTML = st.hand.map((c, i) => {
       const am = can ? amountFor(c).a : null, sc = can ? scoreIfPlayed(c) : null;
@@ -358,7 +441,8 @@
     delete st.newCard;
     hand.querySelectorAll("button.pc").forEach(b => b.onclick = () => { sel = sel === b.dataset.c ? null : b.dataset.c; renderHand(); });
     if (!can) {
-      const next = E.addDays(st.start, st.played.length);
+      // Rest days push the next card out too, or the day after one would read as today.
+      const next = E.addDays(st.start, st.played.length + (st.restLog || []).length);
       area.innerHTML = startsLater ? `<p class="amount" style="font-size:28px">Starts ${A.niceDate(st.start)}</p><p>Your hand is dealt. Come back then to play your first card.</p>`
         : `<p class="amount" style="font-size:28px">Done for today</p><p>Next card on <b>${A.niceDate(next)}</b>.</p>${teaser()}`;
       return;
@@ -370,13 +454,229 @@
       return;
     }
     const { a } = amountFor(sel), sc = scoreIfPlayed(sel);
+    const canSwap = (st.chips || 0) > 0 && st.dealt < st.order.length;
     area.innerHTML = `<p class="playnow" style="margin-bottom:8px">${label(sel)}${sc ? ` makes <b>${sc.n}</b>` : ""}.</p>
-      <button class="wide" id="playBtn">${sel[0] === "X" ? "Play the Joker: rest day" : "Play it and save " + A.num(a)}</button>`;
+      <button class="wide" id="playBtn">${sel[0] === "X" ? "Play the Joker: rest day" : "Play it and save " + A.num(a)}</button>
+      ${canSwap ? `<button class="ghost wide" id="swapBtn" style="margin-top:8px">Not this one \u2014 swap it for 1 chip</button>`
+        : (st.dealt < st.order.length ? `<p class="hint" style="margin:8px 0 0">No chips left. Make a poker hand to earn another.</p>` : "")}`;
     $("#playBtn").onclick = () => play(sel);
+    const sw = $("#swapBtn"); if (sw) sw.onclick = () => swapCard(sel);
   }
+  /* Spend a chip to send a card you don't want to the back of the deck and draw
+     another. The card stays in the pool, so the goal is untouched: only the order moves. */
+  function swapCard(c) {
+    if ((st.chips || 0) < 1 || st.dealt >= st.order.length) return;
+    const hi = st.hand.indexOf(c); if (hi < 0) return;
+    const oi = st.order.indexOf(c); if (oi < 0 || oi >= st.dealt) return;
+    st.hand.splice(hi, 1);
+    st.order.splice(oi, 1); st.dealt--;        // lift it out of the dealt region
+    st.order.push(c);                          // and put it at the back of the deck
+    const drawn = st.order[st.dealt]; st.dealt++;
+    st.hand.push(drawn); st.newCard = drawn;
+    st.chips--; st.swaps = (st.swaps || 0) + 1; sel = null;
+    save(); render();
+    A.toast(`Swapped. You drew the ${label(drawn)}.`);
+  }
+  /* ---------- The Run: the day's actual game ----------
+     Picking a card sets what you save, and that is locked before any of this.
+     The run only ever moves chips and records: it can never change an amount. */
+  const RUNPOT = k => k >= 6 ? 3 : k >= 4 ? 2 : k >= 2 ? 1 : 0;
+  function runCard(i) {
+    const r = E.rng(st.seed + ":run:" + st.played.length + ":" + i);
+    return "HDCS"[Math.floor(r() * 4)] + RANKS[Math.floor(r() * 13)];
+  }
+  function startRun(base) {
+    st.run = { base, flips: [], streak: 0, over: false, busted: false };
+    save();
+  }
+  function callIt(dir) {
+    const R = st.run; if (!R || R.over || busy) return;
+    const nextC = runCard(R.flips.length);
+    const a = face(R.base), b = face(nextC);
+    // An ace is the highest card in the pack and the lowest, so in a run it counts
+    // whichever way you called it. Same card, read to suit the situation.
+    const right = nextC.slice(1) === "A" || b === a || (dir === "hi" ? b > a : b < a);
+    R.flips.push({ c: nextC, dir, right });
+    if (right) { R.streak++; R.base = nextC; }
+    else { R.busted = true; R.over = true; }
+    save(); renderRun(true);
+    if (!right) { endRun(); }
+  }
+  function bankRun() {
+    const R = st.run; if (!R || R.over) return;
+    R.over = true; save(); endRun();
+  }
+  async function endRun() {
+    const R = st.run; busy = true;
+    const won = R.busted ? 0 : RUNPOT(R.streak);
+    R.won = won;
+    if (won) st.chips = Math.min(MAXCHIP, (st.chips || 0) + won);
+    if (R.streak > (st.bestRun || 0)) { R.record = true; st.bestRun = R.streak; }
+    save(); render();
+    if (R.record && R.streak >= 3) {
+      await F.celebrate({ kicker: "Best run yet", art: `<div class="flipped">${R.flips.filter(x => x.right).slice(-5).map(x => `<div class="pc${x.c[0] === "H" || x.c[0] === "D" ? " red" : ""}" style="--w:40px">${pcHTML(x.c)}</div>`).join("")}</div>`,
+        title: `${R.streak} in a row!`, body: won ? `${won} chip${won > 1 ? "s" : ""} banked.` : "", button: "Nice" });
+    }
+    busy = false;
+  }
+  function renderRun(fresh) {
+    const R = st.run, area = $("#handArea");
+    $("#handTop").innerHTML = `<p class="cap" style="margin:0">The run \u00b7 saved already, this is for chips</p>`;
+    const last = R.flips[R.flips.length - 1];
+    $("#hand").innerHTML = `<div class="run">
+        <div class="pc${R.base[0] === "H" || R.base[0] === "D" ? " red" : ""}" style="${fresh && !reduced() ? "animation:sslift .35s ease" : ""}">${pcHTML(R.base)}</div>
+      </div>
+      ${R.flips.length ? `<div class="flipped">${R.flips.map(x => `<div class="pc${x.c[0] === "H" || x.c[0] === "D" ? " red" : ""}" style="opacity:${x.right ? 1 : .45}">${pcHTML(x.c)}</div>`).join("")}</div>` : ""}`;
+
+    if (R.over) {
+      const won = R.won || 0;
+      area.innerHTML = `<p class="playnow" style="margin:6px 0 2px">${R.busted ? `The ${label(last.c)} broke the run.` : `Banked at ${R.streak}.`}</p>
+        <p class="amount" style="font-size:26px;margin:2px 0">${R.busted ? (R.streak ? "No chips this time" : "No run today") : won ? `+${won} chip${won > 1 ? "s" : ""}` : "No chips this time"}</p>
+        ${st.bestRun ? `<p class="hint" style="margin:0">Best run so far: ${st.bestRun}.</p>` : ""}
+        ${teaser()}
+        <button class="wide" id="endDay">Done for today</button>`;
+      $("#endDay").onclick = () => { delete st.run; save(); render(); window.scrollTo(0, 0); };
+      return;
+    }
+    const pot = RUNPOT(R.streak), next = RUNPOT(R.streak + 1);
+    area.innerHTML = `<div class="streak">${[...Array(Math.max(R.streak, 1))].map((_, i) => i < R.streak ? "<i></i>" : "").join("")}</div>
+      <p class="playnow" style="margin:2px 0 0">Will the next card be higher or lower than the <b>${label(R.base)}</b>?</p>
+      <p class="hint" style="margin:2px 0 0">Same number counts as a win, and an ace counts either way.</p>
+      <div class="hl">
+        <button id="hiBtn"><span class="ar">\u2191</span>Higher</button>
+        <button id="loBtn"><span class="ar">\u2193</span>Lower</button>
+      </div>
+      <p class="pot" style="margin:4px 0 0">${pot ? `Bank now for ${pot} chip${pot > 1 ? "s" : ""}` : "One more to start winning chips"}${next > pot ? ` \u00b7 ${R.streak + 1} in a row pays ${next}` : ""}</p>
+      ${pot ? `<button class="ghost wide" id="bankBtn" style="margin-top:8px">Bank ${pot} chip${pot > 1 ? "s" : ""} and stop</button>` : ""}`;
+    $("#hiBtn").onclick = () => callIt("hi");
+    $("#loBtn").onclick = () => callIt("lo");
+    const bb = $("#bankBtn"); if (bb) bb.onclick = bankRun;
+  }
+  // ---------- the showdown ----------
+  /* Five cards on the table is a finished poker hand, so every fifth day the dealer
+     answers it. The stake is chips only. A showdown never moves money: the rest day
+     it pays skips a deposit, and the cards still to come carry that day between them,
+     exactly as the Joker already does, so the goal still lands on the number. */
+  const DEALERN = 5;
+  // Days off are capped for the whole challenge. A saving game you can keep opting out
+  // of stops being one: at most 8% of the cards, never more than 6.
+  const MAXREST = n => Math.max(1, Math.min(6, Math.round(n * 0.08)));
+  const rankOf = h => h ? h.r : 0, nameOf = h => h ? h.n : "High card";
+  // The ace is worth 1 when it sets a day's saving and when you call higher or lower,
+  // but in a showdown it is the best card in the pack, as any player would expect.
+  const high = c => c[0] === "X" ? 14 : face(c) === 1 ? 14 : face(c);
+  const topOf = cards => Math.max(...cards.map(high));
+  const wait = ms => new Promise(r => setTimeout(r, reduced() ? 0 : ms));
+  const pcDiv = (c, fresh) => `<div class="pc${c[0] === "H" || c[0] === "D" ? " red" : ""}${fresh ? " just" : ""}" aria-label="${label(c)}">${pcHTML(c)}</div>`;
+  function sdHand() { return st.played.slice(-HAND).map(p => p.c); }
+  function sdDealer() {
+    const r = E.rng(st.seed + ":sd:" + st.sd.idx);
+    return [...Array(DEALERN)].map(() => "HDCS"[Math.floor(r() * 4)] + RANKS[Math.floor(r() * 13)]);
+  }
+  // Kept at five: at six-keep-best-five the dealer took 94% of hands in testing, and a
+  // prize you almost never win is not a prize. Level hands are split on the highest card,
+  // which is a rule a child can follow and cuts the number of draws right down.
+  function best5(cards) {
+    if (cards.length <= 5) return evalHand(cards);
+    let b = null;
+    for (let i = 0; i < cards.length; i++) {
+      const h = best5(cards.slice(0, i).concat(cards.slice(i + 1)));
+      if (h && (!b || h.r > b.r)) b = h;
+    }
+    return b;
+  }
+  function restCap() { return MAXREST(st.order.length); }
+  function restWon() { return (st.rest || 0) + (st.restLog || []).length; }
+  function sdDue() { return st.played.length > 0 && st.played.length % HAND === 0 && (st.sdDone || 0) < st.played.length / HAND; }
+  function startShowdown() { st.sd = { idx: st.played.length / HAND, stake: 0, shown: 0, phase: "bet" }; }
+  async function faceDealer() {
+    const S = st.sd; if (!S || busy || S.phase !== "bet") return;
+    busy = true;
+    st.chips = (st.chips || 0) - S.stake;
+    S.phase = "deal"; save(); renderShowdown();
+    for (let i = 1; i <= DEALERN; i++) { S.shown = i; save(); renderShowdown(); await wait(430); }
+    await wait(250);
+    finishShowdown();
+    render();
+    if (S.res === "win") F.burst($("#hand"));
+    busy = false;
+  }
+  function finishShowdown() {
+    const S = st.sd;
+    const mine = evalHand(sdHand()), theirs = best5(sdDealer());
+    S.mine = nameOf(mine); S.theirs = nameOf(theirs);
+    const my = [rankOf(mine), topOf(sdHand())], th = [rankOf(theirs), topOf(sdDealer())];
+    S.res = my[0] !== th[0] ? (my[0] > th[0] ? "win" : "lose")
+      : my[1] !== th[1] ? (my[1] > th[1] ? "win" : "lose") : "tie";
+    S.byTop = my[0] === th[0] && my[1] !== th[1];
+    S.token = 0; S.chips = 0;
+    if (S.res === "win") {
+      S.chips = S.stake * 2;
+      if (restWon() < restCap()) { st.rest = (st.rest || 0) + 1; S.token = 1; }
+      else S.chips += 2;                       // at the cap the win still pays something
+    } else if (S.res === "tie") S.chips = S.stake;
+    st.chips = Math.min(MAXCHIP, (st.chips || 0) + S.chips);
+    S.phase = "done"; st.sdDone = S.idx; save();
+  }
+  function renderShowdown() {
+    const S = st.sd, area = $("#handArea");
+    $("#handTop").innerHTML = `<p class="cap" style="margin:0">The showdown · saved already, this is for the prize</p>`;
+    const mine = evalHand(sdHand()), all = sdDealer(), seen = all.slice(0, S.shown);
+    $("#hand").innerHTML = `<div class="sdwrap">
+      <p class="sdwho">You · <b>${nameOf(mine)}</b></p>
+      <div class="flipped sdcards">${sdHand().map(c => pcDiv(c)).join("")}</div>
+      <p class="sdwho">Dealer · <b>${S.shown ? nameOf(best5(seen)) : "?"}</b></p>
+      <div class="flipped sdcards">${all.map((c, i) => i < S.shown ? pcDiv(c, i === S.shown - 1) : `<div class="pc back"></div>`).join("")}</div></div>`;
+    if (S.phase === "bet") {
+      const have = st.chips || 0, capped = restWon() >= restCap();
+      area.innerHTML = `<p class="playnow" style="margin:6px 0 2px">Beat the dealer and you win ${capped ? "2 chips" : "a rest day"}.</p>
+        <p class="hint" style="margin:0">${capped ? "You have had all the rest days this challenge allows." : "A rest day is a day with no saving. Your cards all still get played, so the goal still lands."}</p>
+        <div class="stake">${[0, 1, 2, 3].map(n => `<button data-s="${n}" aria-pressed="${S.stake === n}" ${n > have ? "disabled" : ""}>${n ? n + " chip" + (n > 1 ? "s" : "") : "No chips"}</button>`).join("")}</div>
+        <p class="pot" style="margin:2px 0 0">${S.stake ? `Win and you get ${S.stake * 2} chips back. Lose and the ${S.stake === 1 ? "chip is" : "chips are"} gone.` : "Staking chips is optional."}</p>
+        <button class="wide" id="dealBtn" style="margin-top:8px">Face the dealer</button>`;
+      area.querySelectorAll(".stake button").forEach(b => b.onclick = () => { S.stake = +b.dataset.s; save(); renderShowdown(); });
+      $("#dealBtn").onclick = faceDealer;
+      return;
+    }
+    if (S.phase === "deal") { area.innerHTML = `<p class="playnow" style="margin:6px 0 2px">The dealer is drawing…</p>`; return; }
+    const line = S.byTop
+      ? `Both ${S.mine.toLowerCase()}, so the highest card takes it. ${S.res === "win" ? "Yours." : "The dealer's."}`
+      : S.res === "win" ? `Your ${S.mine.toLowerCase()} beat the dealer's ${S.theirs.toLowerCase()}.`
+      : S.res === "tie" ? `Both ${S.mine.toLowerCase()}, right down to the highest card. A draw.`
+      : `The dealer's ${S.theirs.toLowerCase()} beat your ${S.mine.toLowerCase()}.`;
+    const prize = S.token ? "Rest day won" : S.chips ? `+${S.chips} chip${S.chips > 1 ? "s" : ""}` : S.stake ? `${S.stake} chip${S.stake > 1 ? "s" : ""} gone` : "Nothing this time";
+    area.innerHTML = `<p class="playnow" style="margin:6px 0 2px">${line}</p>
+      <p class="amount" style="font-size:26px;margin:2px 0">${prize}</p>
+      ${S.token ? `<p class="hint" style="margin:0">Play it on any day you like. You have ${st.rest} in hand.</p>` : ""}
+      ${S.token && S.chips ? `<p class="hint" style="margin:0">And ${S.chips} chip${S.chips > 1 ? "s" : ""} back.</p>` : ""}
+      ${teaser()}
+      <button class="wide" id="sdDone">Done for today</button>`;
+    $("#sdDone").onclick = () => { delete st.sd; save(); render(); window.scrollTo(0, 0); };
+  }
+  /* A full bar buys a rest day. It gives the chips somewhere to go — they were
+     filling faster than swaps and stakes could spend them — and it splits the two
+     ways to earn a day off: win one at the showdown, or bank one chip at a time.
+     Both draw on the same cap, so neither is a way out of saving. */
+  const RESTCOST = MAXCHIP;
+  function canBuyRest() { return (st.chips || 0) >= RESTCOST && restWon() < restCap(); }
+  async function buyRest() {
+    if (busy || !canBuyRest()) return; busy = true;
+    st.chips -= RESTCOST; st.rest = (st.rest || 0) + 1;
+    save(); render();
+    await F.celebrate({ kicker: "Chips traded", art: `<div class="pc back" style="--w:88px;margin:0 auto;${backStyle(st.back)}"></div>`,
+      title: "A rest day is yours", body: `Play it on any day you like. You have ${st.rest} in hand.`, button: "Nice" });
+    busy = false;
+  }
+  async function takeRest() {
+    if (busy || !(st.rest > 0)) return; busy = true;
+    st.rest--; st.restLog = (st.restLog || []).concat([E.todayISO()]);
+    save(); render();
+    await F.celebrate({ kicker: "Rest day", art: `<div class="pc back" style="--w:88px;margin:0 auto;${backStyle(st.back)}"></div>`, title: "Nothing to save today", body: `Every card still gets played, so you still land on ${A.num(st.goal)}. The challenge just finishes a day later.`, button: "Thanks" });
+    busy = false;
+  }
+
   function teaser() {
     const deckLeft = st.order.length - st.dealt;
-    const suitsLeft = ["H", "D", "C", "S"].filter(s => st.len !== 13 && !suitDone(s) && st.played.some(p => p.c[0] === s));
     let t = deckLeft > 0 ? `Tomorrow you draw a new card. ${deckLeft} still in the deck.` : "The deck is empty. Play out the cards in your hand.";
     const found = HANDS.filter(h => st.hall[h.k]).length;
     t += ` Hall of Hands: ${found} of ${HANDS.length} found.`;
@@ -416,26 +716,38 @@
     if (st.dealt < st.order.length) { drawn = st.order[st.dealt]; st.hand.push(drawn); st.dealt++; st.newCard = drawn; }
     delete st.pending;
     const unlocked = [];
-    if (p.combo) { st.hall[p.combo] = (st.hall[p.combo] || 0) + 1; }
-    for (const b of BACKS) if (b.need && !(st.backsSeen || []).includes(b.k) && suitDone(b.need)) { st.backsSeen = (st.backsSeen || []).concat(b.k); unlocked.push(b); }
+    let chipWon = false;
+    if (p.combo) {
+      st.hall[p.combo] = (st.hall[p.combo] || 0) + 1;
+      // a hand you have never made before pays a chip; repeats pay on the bigger ones
+      if (st.hall[p.combo] === 1 || HBY[p.combo].r >= 4) {
+        if ((st.chips || 0) < MAXCHIP) { st.chips = (st.chips || 0) + 1; chipWon = true; }
+      }
+    }
+    for (const b of BACKS) if (b.need && !backsOwned().includes(b.k) && handsFound() >= b.need) { ownBack(b.k); unlocked.push(b); }
+    // Start the run before the celebrations, not after: an await here is a window in which
+    // the player could close the tab, and the day's game would be gone when they came back.
+    startRun(p.c);
     save();
     render(); renderTable(true);
     if (a > 0) A.toast("Nice. " + A.num(a) + " saved.");
     if (p.combo) {
       const h = HBY[p.combo];
       if (h.r >= 3 || st.hall[p.combo] === 1) {
-        await F.celebrate({ kicker: st.hall[p.combo] === 1 ? "New in your Hall of Hands" : "Hall of Hands", art: tableArt(), title: h.n + "!", body: st.hall[p.combo] === 1 ? "A new hand for your collection." : `That's ${st.hall[p.combo]} times now.`, button: "Keep playing" });
+        await F.celebrate({ kicker: st.hall[p.combo] === 1 ? "New in your Hall of Hands" : "Hall of Hands", art: tableArt(), title: h.n + "!", body: (st.hall[p.combo] === 1 ? "A new hand for your collection." : `That's ${st.hall[p.combo]} times now.`) + (chipWon ? " You earned a chip." : ""), button: "Keep playing" });
       } else F.burst($("#best"));
     }
-    for (const b of unlocked) await F.celebrate({ kicker: "Suit complete", art: `<div class="pc back" style="--w:80px;${backStyle(b.k)}"></div>`, title: `New card back: ${b.n}`, body: `You played every ${SUITS[b.need].n.slice(0, -1).toLowerCase()} card. Pick it in your Hall of Hands.` });
+    for (const b of unlocked) await F.celebrate({ kicker: "Card back earned", art: `<div class="pc back" style="--w:80px;${backStyle(b.k)}"></div>`, title: `New card back: ${b.n}`, body: `${b.need} different hands found. Pick it in your Hall of Hands \u2014 it stays yours for every challenge from now on.` });
     if (drawn && !p.combo && !unlocked.length) A.toast(`You drew the ${label(drawn)}.`);
     busy = false;
+    render();
   }
   function tableArt() { return `<div class="table" style="margin:0">${st.played.slice(-5).map(p => `<div class="pc${p.c[0] === "H" || p.c[0] === "D" ? " red" : ""}" style="--w:44px">${pcHTML(p.c)}</div>`).join("")}</div>`; }
   function renderLog() {
     const rows = [];
     st.played.forEach((d, i) => rows.push(`<tr><td>${i + 1} · ${A.niceDate(d.d)}</td><td>${short(d.c)}${d.combo ? " · " + HBY[d.combo].n : ""}</td><td>${A.num(d.a)}</td></tr>`));
     st.extras.forEach(x => rows.push(`<tr><td>${A.niceDate(x.d)}</td><td>Extra</td><td>${A.num(x.a)}</td></tr>`));
+    (st.restLog || []).forEach(d => rows.push(`<tr><td>${A.niceDate(d)}</td><td>Rest day</td><td>\u2014</td></tr>`));
     $("#log").innerHTML = rows.reverse().join("") || "<tr><td colspan='3' class='muted'>Nothing yet. Play your first card above.</td></tr>";
   }
 
@@ -443,13 +755,18 @@
   function openHall() {
     const hall = HANDS.map(h => `<div class="it${st.hall[h.k] ? "" : " no"}"><b>${st.hall[h.k] || 0}×</b>${h.n}</div>`).join("");
     const suits = ["H", "D", "C", "S"].map(s => { const got = new Set(st.played.filter(p => p.c[0] === s).map(p => p.c)).size; return `<div class="it${got === 13 ? "" : " no"}" style="opacity:1">${SVG[s].replace("<svg", '<svg width="28" height="28"')}<br>${got} of 13</div>`; }).join("");
-    const backs = BACKS.map(b => { const ok = !b.need || (st.backsSeen || []).includes(b.k); return `<button data-k="${b.k}" aria-pressed="${st.back === b.k}" ${ok ? "" : "disabled"}><div class="pc back" style="--w:46px;${backStyle(b.k)}"></div>${b.n}${ok ? "" : `<br><span class="hint">all ${SUITS[b.need].n.toLowerCase()}</span>`}</button>`; }).join("");
+    const found = handsFound();
+    const backs = BACKS.map(b => { const ok = backOk(b); return `<button data-k="${b.k}" aria-pressed="${st.back === b.k}" ${ok ? "" : "disabled"}><div class="pc back" style="--w:46px;${backStyle(b.k)}"></div>${b.n}${ok ? "" : `<br><span class="hint">${b.need} hands</span>`}</button>`; }).join("");
     const d = F.sheet("Hall of Hands", `<p class="muted">A hand counts when the card you play makes it.</p><div class="hall">${hall}</div>
-      ${st.len === 13 ? "" : `<h2>Suits played</h2><p class="hint">Play all 13 cards of a suit to unlock a new card back.</p><div class="hall">${suits}</div>`}
-      <h2>Card backs</h2><div class="backs">${backs}</div>`);
+      ${st.len === 13 ? "" : `<h2>Suits played</h2><p class="hint">How much of each suit you have played so far.</p><div class="hall">${suits}</div>`}
+      <h2>Card backs</h2><p class="hint">Earned by finding different hands. You have found <b>${found}</b> so far, and a back you earn is yours for every challenge after this one.</p><div class="backs">${backs}</div>`);
     d.querySelectorAll(".backs button").forEach(b => b.onclick = () => { st.back = b.dataset.k; save(); applyBack(); openHall(); });
   }
-  function applyBack() { document.documentElement.style.cssText = st ? backStyle(st.back) : ""; }
+  function applyBack() {
+    // A restore code can name a back this player has not earned, so check before applying it.
+    if (st && st.back) { const b = BACKS.find(x => x.k === st.back); if (b && !backOk(b)) st.back = "aqua"; }
+    document.documentElement.style.cssText = st ? backStyle(st.back) : "";
+  }
 
   // ---------- extras, settings, codes ----------
   $("#extraBtn").onclick = () => {
@@ -483,7 +800,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && st && !busy) render(); });
   applyBack(); render();
   A.registerSW("../sw.js");
-  window.__deck = { get st() { return st; }, evalHand, amountFor };
+  window.__deck = { get st() { return st; }, evalHand, amountFor, sdDue, restCap, startShowdown, topOf, face };
 })();
 </script>
 </body>

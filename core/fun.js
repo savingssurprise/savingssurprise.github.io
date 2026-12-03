@@ -4,7 +4,8 @@
   "use strict";
   const E = window.SSEngine;
   const $ = (s, r) => (r || document).querySelector(s);
-  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // window.__ssFast is the test-mode "skip animations" switch; off for everyone else.
+  const reduced = () => window.__ssFast === true || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // Consecutive calendar days with at least one play, counting back from today
   // (or from yesterday, so a streak isn't "lost" before today's play).
