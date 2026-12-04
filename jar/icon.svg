@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#85CED1"/><g stroke="#0E2E33" stroke-width="12"><rect x="110" y="110" width="130" height="130" rx="14" fill="#fff"/><rect x="272" y="110" width="130" height="130" rx="14" fill="#E3A93C"/><rect x="110" y="272" width="130" height="130" rx="14" fill="#fff"/><rect x="272" y="272" width="130" height="130" rx="14" fill="#fff"/></g><g font-family="Arial" font-weight="700" font-size="70" fill="#0E2E33" text-anchor="middle"><text x="175" y="200">1</text><text x="175" y="362">3</text><text x="337" y="362">4</text></g><path d="M337 140l12 28 30 3-23 20 7 29-26-15-26 15 7-29-23-20 30-3z" fill="#fff" stroke="#0E2E33" stroke-width="7" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#85CED1"/><path d="M160 150h192v228a46 46 0 0 1-46 46H206a46 46 0 0 1-46-46z" fill="#fff" stroke="#0E2E33" stroke-width="14"/>
+    <rect x="144" y="112" width="224" height="46" rx="16" fill="#E3A93C" stroke="#0E2E33" stroke-width="14"/>
+    <g stroke="#0E2E33" stroke-width="8">
+      <rect x="186" y="286" width="64" height="44" rx="8" fill="#1C6A72" transform="rotate(-9 218 308)"/>
+      <rect x="262" y="276" width="64" height="44" rx="8" fill="#E3A93C" transform="rotate(7 294 298)"/>
+      <rect x="208" y="340" width="64" height="44" rx="8" fill="#E3A93C" transform="rotate(5 240 362)"/>
+      <rect x="276" y="344" width="64" height="44" rx="8" fill="#1C6A72" transform="rotate(-6 308 366)"/></g></svg>
