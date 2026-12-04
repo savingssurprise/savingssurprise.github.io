@@ -1,4 +1,4 @@
-/* Savings Surprise — shared savings engine.
+/* SurpriseGames — shared savings engine.
    Works in the browser (window.SSEngine) and in Node (module.exports).
    Core promise: the planned amounts always add up to the goal exactly,
    every amount is a multiple of the rounding step (0.5 or 1),

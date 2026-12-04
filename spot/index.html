@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E2E33">
+<meta name="robots" content="noindex">
+<title>Are We Nearly There · Spot It On The Way</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../core/app.css">
+<style>
+  /* app.css paints every <button> aqua with a pill radius in dark mode, at a specificity
+     a plain class cannot beat. Every custom control here answers those selectors in kind. */
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+  .sq,:root[data-theme=dark] .sq,:root:not([data-theme=light]) .sq{
+    position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;
+    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
+    padding:9px 4px 8px;min-width:0;width:100%;min-height:92px;cursor:pointer;
+    font:600 10.5px/1.25 var(--ui);text-align:center;
+    transition:transform .15s ease, background .2s ease, border-color .2s ease}
+  /* No fixed height and no line clamp: a long name makes its row taller rather than
+     vanishing. The grid stretches all three tiles in that row to match. */
+  .sq svg{width:clamp(30px,12vw,44px);height:clamp(30px,12vw,44px);flex:none;stroke:currentColor;
+    stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .sq .nm{word-break:break-word;hyphens:auto}
+  /* A colour per category, so a child scans the card by colour before reading a word,
+     and a ticked square lights UP instead of going dark. Every pairing below was checked
+     against WCAG in both themes: white on the fill, and the icon on the card. */
+  .sq[data-c=veh]  {--c:#0F7A84}
+  .sq[data-c=road] {--c:#C14A38}
+  .sq[data-c=build]{--c:#9A6516}
+  .sq[data-c=land] {--c:#357A47}
+  .sq[data-c=wild] {--c:#6B4F9E}
+  /* app.css keeps its dark rules INSIDE @media (prefers-color-scheme:dark) and sets no
+     data-theme attribute by default. A bare :root:not([data-theme=light]) therefore matches
+     in BOTH themes. Every dark override below answers that structure in kind. */
+  :root[data-theme=dark] .sq[data-c=veh]  {--c:#17A0AC}
+  :root[data-theme=dark] .sq[data-c=road] {--c:#E8775F}
+  :root[data-theme=dark] .sq[data-c=build]{--c:#D39A33}
+  :root[data-theme=dark] .sq[data-c=land] {--c:#5BA86C}
+  :root[data-theme=dark] .sq[data-c=wild] {--c:#A287D6}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme=light]) .sq[data-c=veh]  {--c:#17A0AC}
+    :root:not([data-theme=light]) .sq[data-c=road] {--c:#E8775F}
+    :root:not([data-theme=light]) .sq[data-c=build]{--c:#D39A33}
+    :root:not([data-theme=light]) .sq[data-c=land] {--c:#5BA86C}
+    :root:not([data-theme=light]) .sq[data-c=wild] {--c:#A287D6}
+  }
+  .sq svg{stroke:var(--c)}
+  .sq.rare{border-color:var(--gold);border-style:dashed}
+  .sq.rare::after{content:"";position:absolute;top:5px;right:6px;width:7px;height:7px;
+    border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--card)}
+  .sq.got.rare::after{background:currentColor;box-shadow:0 0 0 2px var(--c)}
+  .sq:active{transform:scale(.95)}
+  .sq.got,:root[data-theme=dark] .sq.got,:root:not([data-theme=light]) .sq.got{
+    background:var(--c);border-color:var(--c);color:#FFFDF9}
+  :root[data-theme=dark] .sq.got{color:#0B2327}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .sq.got{color:#0B2327}}
+  .sq.got svg{stroke:currentColor}
+  .sq.got .tick{position:absolute;top:4px;left:5px;width:17px;height:17px;border-radius:50%;
+    background:currentColor;display:flex;align-items:center;justify-content:center;
+    font:700 12px/1 var(--ui)}
+  .sq.got .tick::before{content:"\2713";color:var(--c)}
+  .sq.got.rare::after{background:var(--gold)}
+  .sq.lit{animation:pop .45s ease}
+  @keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .tabs{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+  .tabs button,:root[data-theme=dark] .tabs button,:root:not([data-theme=light]) .tabs button{
+    display:block;flex:1;min-width:64px;min-height:0;padding:8px 6px;border-radius:11px;
+    border:2px solid var(--line);background:var(--card);color:var(--fg);font:700 13px/1.1 var(--ui);cursor:pointer}
+  .tabs button[aria-pressed=true],:root[data-theme=dark] .tabs button[aria-pressed=true],
+  :root:not([data-theme=light]) .tabs button[aria-pressed=true]{background:var(--ink-2);border-color:var(--ink-2);color:#FFFDF9}
+  .tabs .sub{display:block;font-weight:600;font-size:10.5px;opacity:.75;margin-top:2px}
+  .stars{display:flex;align-items:center;justify-content:center;gap:5px;margin:9px 0 0}
+  .stars i{width:15px;height:15px;display:inline-block}
+  .stars i.off{opacity:.28}
+  .pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+  .pick button,:root[data-theme=dark] .pick button,:root:not([data-theme=light]) .pick button{
+    display:block;min-height:0;padding:11px 8px;border-radius:12px;border:2px solid var(--line);
+    background:var(--card);color:var(--fg);font:700 14px/1.2 var(--ui);cursor:pointer}
+  .pick button[aria-pressed=true],:root[data-theme=dark] .pick button[aria-pressed=true],
+  :root:not([data-theme=light]) .pick button[aria-pressed=true]{background:var(--ink-2);border-color:var(--ink-2);color:#FFFDF9}
+  .pick .sub{display:block;font-weight:600;font-size:11px;opacity:.75;margin-top:3px}
+  .nm-in{width:100%;box-sizing:border-box}
+  .code{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .code-row{display:flex;gap:8px}
+  .code-row input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+  .code-row button{flex:none;padding-left:20px;padding-right:20px}
+  .hunt{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .hunt-i{flex:1 1 44%;display:flex;align-items:center;gap:6px;min-width:0;
+    font:600 11px/1.25 var(--ui);color:var(--muted)}
+  .hunt-i[data-c]{--c:var(--muted)}
+  .hunt-i[data-c=veh]{--c:#0F7A84}.hunt-i[data-c=road]{--c:#C14A38}.hunt-i[data-c=build]{--c:#9A6516}
+  .hunt-i[data-c=land]{--c:#357A47}.hunt-i[data-c=wild]{--c:#6B4F9E}
+  :root[data-theme=dark] .hunt-i[data-c=veh]{--c:#17A0AC}
+  :root[data-theme=dark] .hunt-i[data-c=road]{--c:#E8775F}
+  :root[data-theme=dark] .hunt-i[data-c=build]{--c:#D39A33}
+  :root[data-theme=dark] .hunt-i[data-c=land]{--c:#5BA86C}
+  :root[data-theme=dark] .hunt-i[data-c=wild]{--c:#A287D6}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme=light]) .hunt-i[data-c=veh]{--c:#17A0AC}
+    :root:not([data-theme=light]) .hunt-i[data-c=road]{--c:#E8775F}
+    :root:not([data-theme=light]) .hunt-i[data-c=build]{--c:#D39A33}
+    :root:not([data-theme=light]) .hunt-i[data-c=land]{--c:#5BA86C}
+    :root:not([data-theme=light]) .hunt-i[data-c=wild]{--c:#A287D6}
+  }
+  .hunt-i svg{width:22px;height:22px;flex:none;stroke:var(--c);stroke-width:1.8;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .hunt-i b{color:var(--fg);font-weight:700}
+  .hunt-i i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hunt-i.done{color:var(--gold)}
+  .hunt-i.done b{color:var(--gold)}
+  .ask{margin-top:14px;padding:14px 16px;border:2px dashed var(--line);border-radius:14px}
+  .ask p{margin:0 0 10px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="wash">
+  <div class="ss-top"><p class="cap">Spot It On The Way</p><h1 id="title">Are We Nearly There?</h1></div>
+
+  <!-- setup -->
+  <section class="panel" id="setup">
+    <p style="margin:0 0 10px">A spotting game for the car. Everyone gets their <b>own</b> card, nobody gets the same
+      things to find, and it all works with no signal.</p>
+
+    <p class="cap">Where are you driving?</p>
+    <div class="pick" id="region"></div>
+
+    <p class="cap" style="margin-top:12px">How long is the journey?</p>
+    <div class="pick" id="length"></div>
+
+    <p class="cap" style="margin-top:12px">Who's playing?</p>
+    <div class="pick" id="players"></div>
+    <div id="names" style="margin-top:8px"></div>
+
+    <button class="wide" id="go" style="margin-top:12px">Deal the cards</button>
+    <p class="hint" style="margin:8px 0 0">Nothing is sent anywhere and nothing needs signal. Close the app and your
+      cards are still here when you come back.</p>
+
+    <div class="code">
+      <p class="cap" style="margin:0 0 6px">Got a printed card? Open the same one here</p>
+      <div class="code-row">
+        <input id="codeIn" maxlength="7" autocapitalize="characters" autocomplete="off"
+               spellcheck="false" placeholder="UK-1A" aria-label="Code printed on your card">
+        <button class="ghost" id="codeGo">Open</button>
+      </div>
+      <p class="hint" id="codeErr" style="margin:6px 0 0" hidden></p>
+    </div>
+  </section>
+
+  <!-- play -->
+  <section class="panel" id="play" hidden>
+    <div class="tabs" id="tabs"></div>
+    <p class="cap center" id="whose" style="margin:10px 0 0"></p>
+    <div class="grid" id="grid"></div>
+    <p class="stars" id="stars"></p>
+    <p class="hint center" id="progress" style="margin:7px 0 0"></p>
+    <button class="wide" id="again" hidden style="margin-top:10px"></button>
+    <div class="hunt" id="hunt" hidden></div>
+    <div class="ask" id="ask" hidden>
+      <p>Hope that made the miles go quicker. If you have a minute, an honest word about this
+         game on Etsy helps a very small shop more than you would think.</p>
+      <button class="ghost" id="askX">Close</button>
+    </div>
+    <button class="ghost wide" id="newTrip" style="margin-top:12px">Start a different journey</button>
+  </section>
+</main>
+
+<script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
+<script src="../core/spotengine.js"></script>
+<script src="../core/spotitems.js"></script>
+<script src="../core/spoticons.js"></script>
+<script>
+(function () {
+  "use strict";
+  const A = window.SSApp, F = window.SSFun, E = window.SpotEngine;
+  const { ITEMS } = window.SpotItems, { ICONS } = window.SpotIcons;
+  const $ = A.$, KEY = "spot.trip.v1", ASKED = "spot.asked.v1";
+
+  const REGIONS = [
+    { k: "uk", n: "UK & Ireland", s: "postboxes, hedgerows" },
+    { k: "eu", n: "Europe", s: "shrines, storks" },
+    { k: "us", n: "North America", s: "mailboxes, pickups" }
+  ];
+  const LENGTHS = [
+    { k: "short", n: "Under an hour", s: "easier card" },
+    { k: "medium", n: "A few hours", s: "the usual" },
+    { k: "long", n: "All day", s: "harder card" }
+  ];
+
+  let st = A.store.get(KEY) || null;
+  if (st) {   // a card saved by an earlier build must still open, not throw
+    if (typeof st.round !== "number") st.round = 1;
+    st.players.forEach(q => { if (typeof q.lines !== "number") q.lines = E.linesMade(q.got || []).length; });
+  }
+  let setup = { region: "eu", length: "medium", players: 2, names: ["", "", "", ""] };
+  let who = 0, busy = false;
+
+  const save = () => A.store.set(KEY, st);
+  const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+  const star = on => `<i class="${on ? "" : "off"}"><svg viewBox="0 0 24 24" fill="#E3A93C" stroke="none" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 4.9 1.2 7L12 18l-6.2 3.3L7 14.4l-5-4.9 7-.9z"/></svg></i>`;
+
+  /* ---------- setup ---------- */
+  function renderSetup() {
+    const row = (el, list, cur, pick) => {
+      el.innerHTML = list.map(o =>
+        `<button data-k="${o.k}" aria-pressed="${cur === o.k}">${o.n}<span class="sub">${o.s}</span></button>`).join("");
+      el.querySelectorAll("button").forEach(b => b.onclick = () => { pick(b.dataset.k); renderSetup(); });
+    };
+    row($("#region"), REGIONS, setup.region, k => setup.region = k);
+    row($("#length"), LENGTHS, setup.length, k => setup.length = k);
+
+    $("#players").style.gridTemplateColumns = "repeat(4,1fr)";
+    $("#players").innerHTML = [1, 2, 3, 4].map(n =>
+      `<button data-n="${n}" aria-pressed="${setup.players === n}">${n}<span class="sub">${n === 1 ? "player" : "players"}</span></button>`).join("");
+    $("#players").querySelectorAll("button").forEach(b => b.onclick = () => { setup.players = +b.dataset.n; renderSetup(); });
+
+    $("#names").innerHTML = [...Array(setup.players)].map((_, i) =>
+      `<input class="nm-in" id="nm${i}" maxlength="12" placeholder="Player ${i + 1}'s name (optional)" value="${(setup.names[i] || "").replace(/"/g, "&quot;")}" style="margin-top:6px">`).join("");
+    for (let i = 0; i < setup.players; i++) {
+      $("#nm" + i).oninput = e => setup.names[i] = e.target.value;
+    }
+  }
+
+  function startTrip() {
+    const seed = Math.random().toString(36).slice(2, 8);
+    let cards;
+    try {
+      cards = E.deal(ITEMS, { players: setup.players, length: setup.length, region: setup.region, seed });
+    } catch (err) {
+      // never leave a family in a car with a broken card: say what happened and stay put
+      A.toast("That journey needs fewer players. Try 3.");
+      return;
+    }
+    st = {
+      seed, region: setup.region, length: setup.length,
+      round: 1,
+      players: cards.map((card, i) => ({
+        name: (setup.names[i] || "").trim() || `Player ${i + 1}`,
+        card: card.map(it => it.k), got: [], lines: 0, stars: 0, rareSeen: false
+      }))
+    };
+    who = 0; save(); render();
+  }
+
+  /* ---------- play ---------- */
+  const itemOf = k => ITEMS.find(i => i.k === k);
+
+  function renderTabs() {
+    const el = $("#tabs");
+    if (st.players.length < 2) { el.innerHTML = ""; el.hidden = true; return; }
+    el.hidden = false;
+    el.innerHTML = st.players.map((p, i) =>
+      `<button data-i="${i}" aria-pressed="${who === i}">${p.name}<span class="sub">${p.got.length} of 9</span></button>`).join("");
+    el.querySelectorAll("button").forEach(b => b.onclick = () => { who = +b.dataset.i; render(); });
+  }
+
+  function renderCard() {
+    const p = st.players[who];
+    $("#grid").innerHTML = p.card.map((k, i) => {
+      const it = itemOf(k), got = p.got.indexOf(i) !== -1;
+      return `<button class="sq${got ? " got" : ""}${it.rarity === "rare" ? " rare" : ""}" data-i="${i}" data-c="${it.cat}"
+        aria-pressed="${got}" aria-label="${it.name}${it.rarity === "rare" ? ", the rare one" : ""}${got ? ", spotted" : ""}">
+        ${icon(k)}<span class="nm">${it.name}</span>${got ? '<span class="tick"></span>' : ""}</button>`;
+    }).join("");
+    $("#grid").querySelectorAll(".sq").forEach(b => b.onclick = () => tick(+b.dataset.i));
+
+    $("#whose").textContent = st.players.length > 1 ? `${p.name}'s card` : "Your card";
+
+    // Everyone is told what everyone else is hunting. It costs nothing and it is the
+    // whole game in a car: four people watching the window for one another.
+    const hunt = $("#hunt");
+    if (st.players.length > 1) {
+      hunt.hidden = false;
+      hunt.innerHTML = st.players.map(q => {
+        const rk = q.card.find(k => itemOf(k).rarity === "rare");
+        const done = q.got.some(i => q.card[i] === rk);
+        return `<span class="hunt-i${done ? " done" : ""}" data-c="${itemOf(rk).cat}">${icon(rk)}<b>${q.name}</b>
+          <i>${done ? "found it!" : itemOf(rk).name.replace(/^An? /, "")}</i></span>`;
+      }).join("");
+    } else hunt.hidden = true;
+    $("#stars").innerHTML = p.stars
+      ? (p.stars <= 4 ? `<span class="cap">Stars</span> ` + [...Array(p.stars)].map(() => star(true)).join("")
+                      : `<span class="cap">Stars</span> ${star(true)}<b style="font:700 15px/1 var(--ui)">\u00d7${p.stars}</b>`)
+      : `<span class="cap">Three in a row wins a star</span>`;
+
+    const left = 9 - p.got.length;
+    const crown = crownHolder();
+    $("#progress").innerHTML = (left === 0
+      ? `<b>Card ${st.round} finished!</b> ` : left === 1 ? "One square to go. " : `${left} squares to go. `)
+      + (crown === null ? "" : st.players.length > 1
+        ? `\u2014 ${st.players[crown].name} is wearing the crown.` : "");
+
+    $("#again").hidden = left !== 0;
+    $("#again").textContent = `Deal ${p.name} a fresh card`;
+  }
+
+  async function tick(i) {
+    if (busy) return;
+    const p = st.players[who];
+    const at = p.got.indexOf(i);
+    if (at !== -1) {
+      // Taking a square back must give the star back too, or stars could be farmed by
+      // ticking and unticking the same line.
+      p.got.splice(at, 1);
+      const now = E.linesMade(p.got).length;
+      p.stars = Math.max(0, p.stars - (p.lines - now)); p.lines = now;
+      save(); render(); return;
+    }
+
+    busy = true;
+    const before = p.lines;
+    p.got.push(i);
+    const after = E.linesMade(p.got).length;
+    p.lines = after;
+    p.stars += (after - before);
+    const it = itemOf(p.card[i]);
+    const firstRare = it.rarity === "rare" && !p.rareSeen;
+    if (firstRare) p.rareSeen = true;
+    save(); render();
+
+    const cell = $(`#grid .sq[data-i="${i}"]`);
+    if (cell) cell.classList.add("lit");
+
+    if (p.got.length === 9) {
+      F.burst($("#grid"), ["#E3A93C", "#7FB58A", "#85CED1"]);
+      if (!A.store.get(ASKED)) {
+        A.store.set(ASKED, 1);
+        setTimeout(() => $("#ask").hidden = false, 400);
+      }
+      await F.celebrate({
+        kicker: "Card finished", art: `<div style="width:84px;margin:0 auto">${icon(p.card[i])}</div>`,
+        title: `${p.name} spotted all nine!`,
+        body: st.round >= 1 && 9 - p.got.length === 0
+          ? "Every square ticked. There is a fresh card waiting whenever you want one."
+          : "Every square ticked.", button: "Brilliant"
+      });
+    } else if (firstRare) {
+      F.burst($("#grid"), ["#E3A93C", "#FFFDF9"]);
+      await F.celebrate({
+        kicker: "The rare one", art: `<div style="width:84px;margin:0 auto">${icon(p.card[i])}</div>`,
+        title: it.name + "!",
+        body: "That was the hardest thing on the card, and nobody else was even looking for it.", button: "Yes!"
+      });
+    } else if (after > before) {
+      F.burst($("#grid"), ["#E3A93C", "#85CED1"]);
+      A.toast(after === 1 ? "Three in a row! A star for you." : `${after} lines now.`);
+    }
+    busy = false;
+  }
+
+  // The crown sits with whoever has the most stars; a tie leaves it where it was, so it
+  // moves only when somebody actually overtakes.
+  let crownAt = null;
+  function crownHolder() {
+    let best = -1, who_ = null;
+    st.players.forEach((q, i) => { if (q.stars > best) { best = q.stars; who_ = i; } });
+    if (best <= 0) return (crownAt = null);
+    if (crownAt === null || st.players[crownAt].stars < best) crownAt = who_;
+    return crownAt;
+  }
+
+  function nextCard() {
+    const p = st.players[who];
+    const seed = st.seed + ":" + (++st.round) + ":" + who;
+    // Deal from the whole catalogue again: after an hour a repeated square feels new,
+    // and filtering used ones out would starve a 4-player long journey.
+    const fresh = E.deal(ITEMS, { players: 1, length: st.length, region: st.region, seed })[0];
+    p.card = fresh.map(it => it.k); p.got = []; p.lines = 0; p.rareSeen = false;
+    save(); render();
+  }
+
+  function render() {
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; renderSetup(); return; }
+    $("#setup").hidden = true; $("#play").hidden = false;
+    if (who >= st.players.length) who = 0;
+    renderTabs(); renderCard();
+  }
+
+  $("#go").onclick = startTrip;
+  $("#again").onclick = nextCard;
+
+  // A child reads the code off their paper card and gets that exact card on the screen.
+  function openPrinted() {
+    const raw = $("#codeIn").value;
+    const got = E.paperCard(ITEMS, raw);
+    const err = $("#codeErr");
+    if (!got) {
+      err.hidden = false;
+      err.textContent = "That code isn't one of ours. It's printed at the top right of the card, like UK-1A.";
+      return;
+    }
+    err.hidden = true;
+    st = {
+      seed: "paper:" + got.code, region: got.region, length: E.PAPER.length, round: 1,
+      players: [{ name: "Card " + got.code, card: got.card.map(it => it.k),
+                  got: [], lines: 0, stars: 0, rareSeen: false }]
+    };
+    who = 0; save(); render();
+  }
+  $("#ask").querySelector("#askX").onclick = () => $("#ask").hidden = true;
+  $("#codeGo").onclick = openPrinted;
+  $("#codeIn").onkeydown = e => { if (e.key === "Enter") openPrinted(); };
+  $("#newTrip").onclick = () => {
+    if (!confirm("Start a different journey? This card will be gone.")) return;
+    st = null; A.store.set(KEY, null); render();
+  };
+
+  window.__spot = { get st() { return st; }, deal: E.deal };
+  render();
+})();
+</script>
+</body>
+</html>

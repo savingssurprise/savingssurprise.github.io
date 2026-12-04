@@ -1,4 +1,4 @@
-/* Savings Surprise — shared app helpers: storage with fallback, save codes,
+/* SurpriseGames — shared app helpers: storage with fallback, save codes,
    number formatting, toasts, install hints. Every game page uses this. */
 (function () {
   "use strict";

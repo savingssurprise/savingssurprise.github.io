@@ -1,4 +1,4 @@
-/* Savings Surprise — shared "fun layer": streaks, celebrations, collection sheets.
+/* SurpriseGames — shared "fun layer": streaks, celebrations, collection sheets.
    Purely cosmetic. Nothing here changes how much anyone saves. */
 (function () {
   "use strict";
