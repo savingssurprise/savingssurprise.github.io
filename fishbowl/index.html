@@ -1157,6 +1157,65 @@ show();
 checkBottles();
 </script>
 
+<style>
+/* Phone setup, two fixes found by measuring the fields on a 390px screen:
+   1. In the slot machine "How much?" and "By when?" share a flex row. flex:1 does not make
+      them equal, because a date input has a wide intrinsic minimum, so it took 194px and
+      squeezed the amount to 102px. On a phone they stack, like every other field.
+   2. A date input is 2px taller than every other input in both games - its inner editor
+      drives the height. Flattening that wrapper makes all five fields exactly equal. */
+@media (max-width:560px){
+  .row{display:block}
+  .row>*{width:100%}
+  .row>*+*{margin-top:14px}
+}
+input[type=date]{-webkit-appearance:none;appearance:none;box-sizing:border-box}
+input[type=date]::-webkit-datetime-edit-fields-wrapper{padding:0;margin:0}
+input[type=date]::-webkit-inner-spin-button{display:none}
+#startNote{margin:0 0 12px;padding:11px 13px;border:2px solid #B3261E;border-radius:10px;
+  color:#B3261E;font-weight:700;background:#fff;line-height:1.35}
+</style>
+<script>
+/* When setup refuses to start, say so where the thumb is.
+   The games already work out a precise reason - "Set the daily limit to at least X", and so on
+   - but they write it into the plan box, which on a phone sits above the fold. Tapping the
+   button then looks like nothing happened. This repeats the game's own words right above the
+   button and scrolls them into view. No new wording: whatever the game decided is what shows. */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var btn = $("startBtn"), setup = $("setup");
+  if (!btn || !setup) return;
+  var note = document.createElement("p");
+  note.id = "startNote"; note.setAttribute("role", "alert"); note.hidden = true;
+  btn.parentNode.insertBefore(note, btn);
+  function why(){
+    try {
+      if (typeof chosenDays === "function" && !chosenDays().length) return "Pick at least one play day.";
+      var p = (typeof readPlan === "function") ? readPlan() : null;
+      if (!p){
+        var t = parseFloat(($("gTarget") || {}).value);
+        if (!(t > 0)) return "Type how much you want to save - any number above 0.";
+        if (!($("gEnd") || {}).value) return "Pick the date you want to reach it by.";
+        return "Fill in how much and by when first.";
+      }
+      if (p.err) return p.err;
+      if (p.capErr) return p.capErr;
+    } catch (e){}
+    return null;
+  }
+  btn.addEventListener("click", function(){
+    setTimeout(function(){
+      if (setup.classList.contains("hidden")){ note.hidden = true; return; }
+      var m = why();
+      if (!m) return;
+      note.textContent = m;
+      note.hidden = false;
+      note.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 0);
+  });
+})();
+</script>
+
 <script>
 /* Offline after the first open. Caches this page only; same origin; sends nothing anywhere. */
 if ("serviceWorker" in navigator) addEventListener("load", () => {
