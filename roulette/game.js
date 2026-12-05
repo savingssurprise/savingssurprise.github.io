@@ -177,7 +177,7 @@
     const col = COLOUR(pocket);
     const right = col === bet;
     day.colour = col; day.right = right;
-    if (right) { st.chips = (st.chips || 0) + 1; F.burst($("#table"), ["#E3A93C", "#85CED1"]); }
+    if (right) { st.chips = (st.chips || 0) + 1; st.chipsEarned = (st.chipsEarned || 0) + 1; F.burst($("#table"), ["#E3A93C", "#85CED1"]); }
     day.phase = right && day.cands.length > 1 ? "choose" : "forced";
     save(); render();
   }
@@ -204,7 +204,8 @@
     }
 
     const gained = chipsForRank(k, n) + (opts.doubleWin ? 2 : 0);
-    if (gained) st.chips = (st.chips || 0) + gained;
+    if (gained) { st.chips = (st.chips || 0) + gained;
+      st.chipsEarned = (st.chipsEarned || 0) + gained; }
 
     st.lastCall = day.bet || "-";
     st.days = st.days || [];
@@ -220,7 +221,10 @@
     render();
     if (gained) A.toast(gained === 1 ? "A chip." : gained + " chips.");
     if (done) F.celebrate({ kicker: "Finished", title: "You reached your goal.",
-      body: "Every spin added up to exactly what you set out to save.", button: "Lovely" });
+      body: (st.reward || "").trim()
+        ? `Every spin added up to exactly what you set out to save. You won ${st.chipsEarned || 0} chips along the way. Go and claim ${st.reward.trim()}.`
+        : `Every spin added up to exactly what you set out to save. You won ${st.chipsEarned || 0} chips along the way.`,
+      button: "Lovely" });
   }
 
   function restDay() {
@@ -240,19 +244,22 @@
   // thing a saver actually wants to know. It is an estimate, worded as one: the plan reflows
   // whenever a day is missed, so a to-the-penny "should have" would be a different number
   // tomorrow for the same past.
+  /* Read aloud, the old line came out as "you need about 13, you have 0 to catch up", which
+     says the opposite of what it means. Lead with the verdict in three words, then one plain
+     sentence, no dashes to misread. On day one, before anything has been played, there is
+     nothing to be behind on, so it says so instead of opening with a demand. */
   function paceLine() {
     const total = st.mults.length;
     const elapsed = Math.min(total, E.dayIndex(st.start, E.todayISO()) + 1);
     if (elapsed <= 0) return "";
+    const played = Object.keys(st.log).length;
+    if (!played) return `<p class="pace good"><b>Nothing to do yet.</b><small>Place your first bet below.</small></p>`;
     const expect = E.roundTo(st.goal * elapsed / total, st.step);
     const have = E.savedSoFar(st);
     const diff = E.roundTo(Math.abs(have - expect), st.step);
-    if (have >= expect) {
-      return diff > 0
-        ? `<p class="pace good">By today you need about <b>${money(expect)}</b>. You have ${money(have)} &mdash; <b>${money(diff)} ahead</b>.</p>`
-        : `<p class="pace good">By today you need about <b>${money(expect)}</b>. You are right on track.</p>`;
-    }
-    return `<p class="pace behind">By today you need about <b>${money(expect)}</b>. You have ${money(have)} &mdash; <b>${money(diff)} to catch up</b>.<small>Miss a day and the spins to come pick it up. Nothing is lost.</small></p>`;
+    if (diff <= 0) return `<p class="pace good"><b>Right on track.</b><small>${money(have)} saved of ${money(st.goal)}.</small></p>`;
+    if (have > expect) return `<p class="pace good"><b>${money(diff)} ahead.</b><small>${money(have)} saved. An even pace would be ${money(expect)} by today.</small></p>`;
+    return `<p class="pace behind"><b>${money(diff)} behind an even pace.</b><small>The spins still to come cover it. Nothing is lost.</small></p>`;
   }
 
   /* ---------- the collection ---------- */
@@ -363,7 +370,7 @@
 
     const landedAmt = label(day.cands[day.landed].a);
     if (day.phase === "choose") {
-      el.innerHTML = `${ribbon()}<p class="verdict">${day.colour === "red" ? "Red" : "Black"} came up on ${day.pocket}. Your bet. Now you pick.</p>
+      el.innerHTML = `${ribbon()}<p class="verdict">${day.colour === "red" ? "Red" : "Black"} came up on ${day.pocket}. Your bet. Now you pick how much to save.</p>
         <div class="pockets">${day.cands.map((c, k) =>
           `<button data-k="${k}"><b>${c.a === 0 ? "Take a day off" : money(c.a)}</b>${chipNote(k, n)}${k === day.landed ? '<span class="sub">where it landed</span>' : ""}</button>`).join("")}</div>
         <p class="hint" style="margin:10px 0 0">Bigger ones pay chips. Six chips buys a day off.</p>`;
@@ -394,8 +401,14 @@
     const c = st.chips || 0, cap = restCap(st.mults.length), used = restsUsed();
     const dots = [...Array(CHIPS_FOR_REST)].map((_, i) => `<i class="${i < c % CHIPS_FOR_REST || c >= CHIPS_FOR_REST ? "" : "off"}"></i>`).join("");
     const can = c >= CHIPS_FOR_REST && used < cap;
+    /* Chips are the daily win. Spending them on a day off empties the purse, so the count
+       that builds towards the prize is the one that only ever goes up: what you have won
+       altogether, not what is left after spending. */
+    const earned = st.chipsEarned || c;
+    const prize = (st.reward || "").trim();
     $("#chipRow").innerHTML = `<span class="cap">Chips ${c}</span>${dots}` +
-      (can ? ` <button class="ghost" id="restBtn" style="min-height:0;padding:7px 12px">Spend ${CHIPS_FOR_REST} on a day off</button>` : "");
+      (can ? ` <button class="ghost" id="restBtn" style="min-height:0;padding:7px 12px">Spend ${CHIPS_FOR_REST} on a day off</button>` : "") +
+      (earned ? `<span class="prize"><b>${earned}</b> chip${earned > 1 ? "s" : ""} won${prize ? ` towards <span class="nm">${prize}</span>` : " so far"}</span>` : "");
     if (can) $("#restBtn").onclick = restDay;
   }
 
@@ -430,7 +443,9 @@
     const goal = parseFloat($("#goal").value), len = parseInt($("#len").value, 10);
     const step = parseFloat($("#step").value) || 1;
     const capRaw = parseFloat($("#cap").value);
-    return { goal, len, step, cap: isFinite(capRaw) && capRaw > 0 ? capRaw : null, start: $("#start").value };
+    const rw = $("#reward");
+    return { goal, len, step, cap: isFinite(capRaw) && capRaw > 0 ? capRaw : null,
+             start: $("#start").value, reward: rw ? rw.value.trim() : "" };
   }
   function preview() {
     const s = readSetup(), p = $("#preview");
@@ -449,7 +464,7 @@
       wanted: d => [{ m: 2, n: Math.round(d * 0.10) }, { m: 1.5, n: Math.round(d * 0.18) },
                     { m: 0.5, n: Math.round(d * 0.18) }, { m: 0, n: Math.round(d * 0.06) }]
     });
-    st.chips = 0;
+    st.chips = 0; st.chipsEarned = 0; st.reward = s.reward || "";
     save(); day = null; render();
   }
 

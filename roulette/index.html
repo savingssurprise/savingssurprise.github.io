@@ -40,6 +40,10 @@
     background:var(--wash);border-radius:10px;padding:8px 12px}
   .treats li b{font:800 16px/1 var(--ui)}
   .treats li span{font:600 12px/1 var(--ui);color:var(--muted)}
+  .prize{display:flex;align-items:baseline;justify-content:center;gap:7px;flex-wrap:wrap;
+    margin:9px 0 0;font:600 13px/1.35 var(--ui);color:var(--ink-2)}
+  .prize b{font-weight:800}
+  .prize .nm{color:var(--fg)}
   .rib{display:inline-block;margin:2px 0 8px;padding:5px 13px;border-radius:999px;
     font:700 12.5px/1 var(--ui);letter-spacing:.02em;background:var(--wash);color:var(--ink-2);
     border:2px solid var(--line)}
@@ -118,6 +122,9 @@
       <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
       <label for="cap">Biggest amount for any one day (optional)</label>
       <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
+      <label for="reward">What will you do when you get there? (optional)</label>
+      <input id="reward" maxlength="48" autocomplete="off" placeholder="e.g. a weekend away">
+      <div class="hint">Every chip you win counts towards it. Claim it when the last spin lands.</div>
     </div>
     <div class="panel wash" id="preview" aria-live="polite"></div>
     <button class="wide" id="startBtn">Start spinning</button>
