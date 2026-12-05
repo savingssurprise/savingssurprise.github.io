@@ -274,7 +274,15 @@
     const elapsed = Math.min(total, E.dayIndex(st.start, E.todayISO()) + 1);
     if (elapsed <= 0) return "";
     const played = Object.keys(st.log).length;
-    if (!played) return `<p class="pace good"><b>Nothing to do yet.</b><small>Place your first bet below.</small></p>`;
+    if (!played) {
+    /* A turn can be under way before anything has been recorded: the wheel has already spun
+       and the player is picking an amount. Telling them to place their first bet then
+       contradicts the screen directly below it. */
+    const open = day && day.phase && day.phase !== "call" && day.phase !== "forced";
+    return open
+      ? `<p class="pace good"><b>Your first spin is under way.</b><small>Finish it below and it goes on your total.</small></p>`
+      : `<p class="pace good"><b>Nothing to do yet.</b><small>Place your first bet below.</small></p>`;
+  }
     const expect = E.roundTo(st.goal * elapsed / total, st.step);
     const have = E.savedSoFar(st);
     const diff = E.roundTo(Math.abs(have - expect), st.step);

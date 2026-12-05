@@ -1,127 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E2E33">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Savings Jar · SurpriseGames</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../core/app.css">
-<style>
-  /* app.css paints every button aqua with a pill radius in dark mode, inside
-     @media (prefers-color-scheme:dark) and with no data-theme set by default. Custom
-     controls answer that structure in kind or they become teal lozenges. */
-  /* The jar is a progress indicator, not the hero. At 58vw it filled half the screen
-     with an empty outline before the player had done anything. */
-  .jar{position:relative;width:min(34vw,126px);margin:4px auto 0}
-  .jar svg{width:100%;height:auto;display:block}
-  .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
-  .note,:root[data-theme=dark] .note{position:relative;display:block;width:100%;min-height:0;
-    padding:14px 7px 11px;border-radius:13px;border:3px solid var(--c);background:var(--card);
-    color:var(--fg);cursor:pointer;font:700 12px/1.25 var(--ui);text-align:center;
-    transition:transform .14s ease}
-  .note:active{transform:scale(.96)}
-  .note .band{display:block;font:800 13px/1.2 var(--ui);color:var(--c);margin-bottom:5px}
-  .note .fold{display:block;width:34px;height:24px;margin:0 auto 7px;border:2px solid var(--c);
-    border-radius:4px;position:relative;background:var(--wash)}
-  .note .fold::after{content:"";position:absolute;left:3px;right:3px;top:9px;border-top:2px dashed var(--c)}
-  .note[data-c=lo]{--c:#7FB58A}
-  .note[data-c=mid]{--c:#E3A93C}
-  .note[data-c=hi]{--c:#C14A38}
-  @media (prefers-color-scheme:dark){
-    :root:not([data-theme=light]) .note{background:var(--card);color:var(--fg);border-radius:13px}
-    :root:not([data-theme=light]) .note[data-c=lo]{--c:#8FD09C}
-    :root:not([data-theme=light]) .note[data-c=mid]{--c:#F0B852}
-    :root:not([data-theme=light]) .note[data-c=hi]{--c:#F08B74}
-  }
-  .opened{text-align:center;margin-top:14px}
-  .opened .amt{font:800 44px/1 var(--ui);display:block}
-  .opened .cap2{font:700 11px/1 var(--ui);letter-spacing:.11em;text-transform:uppercase;
-    color:var(--muted);display:block;margin-bottom:7px}
-  .stars{display:flex;align-items:center;justify-content:center;gap:5px;margin:12px 0 0;flex-wrap:wrap}
-  .stars i{width:15px;height:15px;display:inline-block}
-  .stars i.off{opacity:.28}
-</style>
-</head>
-<body>
-<main>
-  <div class="ss-top"><p class="cap" style="margin:0">SurpriseGames</p><span id="streak"></span></div>
-  <h1>Savings Jar</h1>
-
-  <section id="setup" hidden>
-    <p>Every day three folded notes come out of the jar. You can see how big each one is before
-      you open it, but not what is written inside. Play it safe with a little one, or be brave
-      and take the big one for a star. The notes are planned, so the last one lands you exactly
-      on your goal.</p>
-    <div class="panel">
-      <label for="goal">How much do you want to save?</label>
-      <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 300">
-      <div class="hint">Any currency. Just the number.</div>
-      <label for="len">How many days?</label>
-      <input id="len" inputmode="numeric" value="31" autocomplete="off">
-      <div class="hint">One note a day. Anything from 7 to 200.</div>
-      <label for="start">Start date</label>
-      <input id="start" type="date">
-      <label for="step">Round amounts to</label>
-      <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
-      <label for="cap">Biggest amount for any one day (optional)</label>
-      <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
-    </div>
-    <div class="panel wash" id="preview" aria-live="polite"></div>
-    <button class="wide" id="startBtn">Fill my jar</button>
-    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
-  </section>
-
-  <section id="play" hidden>
-    <div class="panel">
-      <div class="stats">
-        <div><b id="sSaved">0</b><span class="cap">saved</span></div>
-        <div><b id="sLeft">0</b><span class="cap">to go</span></div>
-        <div><b id="sNotes">0</b><span class="cap">notes left</span></div>
-      </div>
-      <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
-      <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
-    </div>
-
-    <div class="panel center" id="table">
-      <div class="jar" id="jar"></div>
-      <div id="stage"></div>
-      <p class="stars" id="starRow"></p>
-    </div>
-
-    <div class="panel">
-      <h2 style="margin-top:0">Saved some extra?</h2>
-      <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
-      <p class="hint">Extra money comes off what's left, so the notes to come get smaller.</p>
-    </div>
-    <details class="panel">
-      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
-      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Note</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
-    </details>
-  </section>
-</main>
-
-<nav class="bar" id="bar" hidden>
-  <button id="setBtn">Settings</button>
-</nav>
-
-<dialog id="settings"><div class="in">
-  <h2 style="margin-top:0">Settings</h2>
-  <label for="capEdit">Biggest amount for any one day</label>
-  <input id="capEdit" inputmode="decimal" placeholder="No limit">
-  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
-  <h2>Theme</h2>
-  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
-  <h2>Start again</h2>
-  <p class="hint">This deletes the current jar on this device. Get your backup code first if you might want it back.</p>
-  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
-</div></dialog>
-
-<script src="../core/engine.js"></script>
-<script src="../core/app.js"></script>
-<script src="../core/fun.js"></script>
-<script src="game.js"></script>
-</body>
-</html>
+<title>The Savings Fishbowl</title>
+<meta http-equiv="refresh" content="0; url=../fishbowl/">
+<link rel="canonical" href="../fishbowl/">
+<style>body{font:500 17px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:flex;
+align-items:center;justify-content:center;background:#FFFDF9;color:#0E2E33;text-align:center;padding:24px}
+a{color:#1C6A72}</style>
+</head><body>
+<!-- This address used to serve an earlier build. Nobody bought it (the shop had no sales when
+     it was retired), but a link costs nothing to keep alive and a dead one costs a buyer. -->
+<p>This game now lives at <a href="../fishbowl/">The Savings Fishbowl</a>.<br>Taking you there…</p>
+<script>location.replace("../fishbowl/");</script>
+</body></html>

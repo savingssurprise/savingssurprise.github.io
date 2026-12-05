@@ -1,155 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E2E33">
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Savings Slot Machine · SurpriseGames</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../core/app.css">
-<style>
-  /* app.css gives every button an aqua fill and a pill radius in dark mode, and keeps those
-     rules inside @media (prefers-color-scheme:dark) with no data-theme set. Custom controls
-     answer that structure in kind or they turn into teal lozenges. */
-  .reels{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 0}
-  .reel{position:relative;background:var(--card);border:3px solid var(--line);border-radius:15px;
-    aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:3px;overflow:hidden}
-  .reel.mid{border-color:var(--ink-2);border-width:4px}
-  /* A slot machine without symbols on the reels is three boxes with numbers in them. The
-     symbol is also what makes a match readable at a glance: one symbol per amount, so two
-     reels matching is something you SEE rather than something you work out. */
-  .reel .sym{width:46px;height:46px;display:block;flex:0 0 auto}
-  .reel .sym svg{width:100%;height:100%;display:block}
-  .reel .amt{font:800 23px/1 var(--ui)}
-  .reel .tag{font:700 10px/1 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-  .reel.rolling .sym{animation:roll .16s steps(3) infinite}
-  .reel.rolling .amt{animation:flick .18s steps(2) infinite}
-  @keyframes flick{50%{opacity:.25;transform:translateY(-4px)}}
-  @keyframes roll{0%{transform:translateY(-14px);opacity:.35}
-                  60%{transform:translateY(5px);opacity:1}
-                  100%{transform:translateY(-14px);opacity:.35}}
-  .reel.match{background:var(--wash);border-color:var(--gold)}
-  .reel.match .sym{animation:pop .45s ease-out 1}
-  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
-  /* symbol colours, light theme */
-  .s-cherry{--c1:#C14A38;--c2:#357A47}
-  .s-lemon {--c1:#E3A93C;--c2:#9A6516}
-  .s-bell  {--c1:#E3A93C;--c2:#0E2E33}
-  .s-seven {--c1:#1C6A72;--c2:#1C6A72}
-  .s-clover{--c1:#357A47;--c2:#2A5E38}
-  .s-gem   {--c1:#6B4F9E;--c2:#4A3570}
-  .s-moon  {--c1:#1C6A72;--c2:#85CED1}
-  .reel.held{background:var(--wash);border-color:var(--gold)}
-  .reel .lock{position:absolute;top:5px;left:50%;transform:translateX(-50%);
-    font:800 9px/1 var(--ui);color:var(--gold);letter-spacing:.1em;text-transform:uppercase}
-  .holds{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}
-  .holds button,:root[data-theme=dark] .holds button{display:block;min-height:0;padding:11px 6px;
-    border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg);
-    font:700 13px/1.2 var(--ui);cursor:pointer}
-  .holds button[aria-pressed=true],:root[data-theme=dark] .holds button[aria-pressed=true]{
-    background:var(--ink-2);border-color:var(--ink-2);color:#FFFDF9}
-  @media (prefers-color-scheme:dark){
-    :root:not([data-theme=light]) .holds button{background:var(--card);color:var(--fg);border-color:var(--line);border-radius:12px}
-    :root:not([data-theme=light]) .holds button[aria-pressed=true]{background:var(--aqua);color:var(--ink);border-color:var(--aqua)}
-    /* lifted for contrast against the dark card, checked the same way as the card colours */
-    :root:not([data-theme=light]) .s-cherry{--c1:#E8775F;--c2:#5BA86C}
-    :root:not([data-theme=light]) .s-lemon {--c1:#F0C063;--c2:#D39A33}
-    :root:not([data-theme=light]) .s-bell  {--c1:#F0C063;--c2:#FFFDF9}
-    :root:not([data-theme=light]) .s-seven {--c1:#17A0AC;--c2:#17A0AC}
-    :root:not([data-theme=light]) .s-clover{--c1:#5BA86C;--c2:#8FC79B}
-    :root:not([data-theme=light]) .s-gem   {--c1:#A287D6;--c2:#C3B0E6}
-    :root:not([data-theme=light]) .s-moon  {--c1:#85CED1;--c2:#17A0AC}
-  }
-  .verdict{text-align:center;font:800 17px/1.35 var(--ui);margin:12px 0 0}
-  .verdict small{display:block;font:600 12.5px/1.4 var(--ui);color:var(--muted);margin-top:4px}
-  .tokens{display:flex;align-items:center;justify-content:center;gap:5px;margin:11px 0 0;flex-wrap:wrap}
-  .tokens i{width:14px;height:14px;border-radius:3px;background:var(--gold);display:inline-block;transform:rotate(45deg)}
-  .tokens i.off{background:none;border:2px solid var(--line)}
-  .spend{display:flex;gap:8px;justify-content:center;margin-top:9px;flex-wrap:wrap}
-  .spend button{min-height:0;padding:8px 13px;font-size:13px}
-</style>
-</head>
-<body>
-<main>
-  <div class="ss-top"><p class="cap" style="margin:0">SurpriseGames</p><span id="streak"></span></div>
-  <h1>Savings Slot Machine</h1>
-
-  <section id="setup" hidden>
-    <p>Three reels, once a day. Spin them, then <b>hold the one you want</b> and spin the other two
-      again. You save whatever the middle reel shows. Match two and you earn a token; match all
-      three and you choose the amount yourself. The reels only ever show amounts from your plan,
-      so the last spin lands you exactly on your goal.</p>
-    <div class="panel">
-      <label for="goal">How much do you want to save?</label>
-      <input id="goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 300">
-      <div class="hint">Any currency. Just the number.</div>
-      <label for="len">How many spins?</label>
-      <input id="len" inputmode="numeric" value="31" autocomplete="off">
-      <div class="hint">One a day. Anything from 7 to 200.</div>
-      <label for="start">Start date</label>
-      <input id="start" type="date">
-      <label for="step">Round amounts to</label>
-      <select id="step"><option value="1">Whole numbers</option><option value="0.5">Halves (like 2.5)</option></select>
-      <label for="cap">Biggest amount for any one day (optional)</label>
-      <input id="cap" inputmode="decimal" autocomplete="off" placeholder="No limit">
-    </div>
-    <div class="panel wash" id="preview" aria-live="polite"></div>
-    <button class="wide" id="startBtn">Start playing</button>
-    <p class="hint center" style="margin-top:12px">Moving from another phone? <a href="#" id="restoreLink">Restore your backup code</a>.</p>
-  </section>
-
-  <section id="play" hidden>
-    <div class="panel">
-      <div class="stats">
-        <div><b id="sSaved">0</b><span class="cap">saved</span></div>
-        <div><b id="sLeft">0</b><span class="cap">to go</span></div>
-        <div><b id="sSpins">0</b><span class="cap">spins left</span></div>
-      </div>
-      <div class="progress" style="margin-top:12px" aria-hidden="true"><i id="prog" style="width:0"></i></div>
-      <p class="cap center" style="margin:8px 0 0" id="sGoal"></p>
-    </div>
-
-    <div class="panel center" id="machine">
-      <div class="reels" id="reels"></div>
-      <div id="stage"></div>
-      <p class="tokens" id="tokenRow"></p>
-      <div class="spend" id="spendRow"></div>
-    </div>
-
-    <div class="panel">
-      <h2 style="margin-top:0">Saved some extra?</h2>
-      <div class="row"><input id="extra" inputmode="decimal" placeholder="Amount" aria-label="Extra amount"><button id="extraBtn" style="flex:0 0 auto">Add</button></div>
-      <p class="hint">Extra money comes off what's left, so the spins to come get smaller.</p>
-    </div>
-    <details class="panel">
-      <summary style="cursor:pointer;font-weight:600;min-height:32px">Your log</summary>
-      <table class="log" style="margin-top:8px"><thead><tr><th>Day</th><th>Result</th><th>Saved</th></tr></thead><tbody id="log"></tbody></table>
-    </details>
-  </section>
-</main>
-
-<nav class="bar" id="bar" hidden>
-  <button id="setBtn">Settings</button>
-</nav>
-
-<dialog id="settings"><div class="in">
-  <h2 style="margin-top:0">Settings</h2>
-  <label for="capEdit">Biggest amount for any one day</label>
-  <input id="capEdit" inputmode="decimal" placeholder="No limit">
-  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
-  <h2>Theme</h2>
-  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
-  <h2>Start again</h2>
-  <p class="hint">This deletes the current run on this device. Get your backup code first if you might want it back.</p>
-  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
-</div></dialog>
-
-<script src="../core/engine.js"></script>
-<script src="../core/app.js"></script>
-<script src="../core/fun.js"></script>
-<script src="game.js"></script>
-</body>
-</html>
+<title>The Savings Slot Machine</title>
+<meta http-equiv="refresh" content="0; url=../slot-machine/">
+<link rel="canonical" href="../slot-machine/">
+<style>body{font:500 17px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:flex;
+align-items:center;justify-content:center;background:#FFFDF9;color:#0E2E33;text-align:center;padding:24px}
+a{color:#1C6A72}</style>
+</head><body>
+<!-- This address used to serve an earlier build. Nobody bought it (the shop had no sales when
+     it was retired), but a link costs nothing to keep alive and a dead one costs a buyer. -->
+<p>This game now lives at <a href="../slot-machine/">The Savings Slot Machine</a>.<br>Taking you there…</p>
+<script>location.replace("../slot-machine/");</script>
+</body></html>
