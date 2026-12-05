@@ -203,7 +203,9 @@
       st.treats.push({ d: E.todayISO(), a: c.a });
     }
 
-    const gained = chipsForRank(k, n) + (opts.doubleWin ? 2 : 0);
+    const dayNumber = Object.keys(st.log).length;   // this entry is already in
+    const bonus = openingBonus(dayNumber);
+    const gained = chipsForRank(k, n) + (opts.doubleWin ? 2 : 0) + bonus;
     if (gained) { st.chips = (st.chips || 0) + gained;
       st.chipsEarned = (st.chipsEarned || 0) + gained; }
 
@@ -219,7 +221,18 @@
     const done = spinsLeft() === 0;
     day = null;
     render();
-    if (gained) A.toast(gained === 1 ? "A chip." : gained + " chips.");
+    if (bonus) A.toast(`${gained} chips, ${bonus} of them a head start.`);
+    else if (gained) A.toast(gained === 1 ? "A chip." : gained + " chips.");
+    if (!done && dayNumber === 1) {
+      const prize = (st.reward || "").trim();
+      F.celebrate({
+        kicker: "Day one",
+        title: `You're away. ${money(E.savedSoFar(st))} saved.`,
+        body: `Three chips on the house to start you off${prize ? `, and they all count towards ${prize}` : ""}. `
+            + `Six chips buy a day off whenever you want one. Come back tomorrow for the next spin.`,
+        button: "Got it"
+      });
+    }
     if (done) F.celebrate({ kicker: "Finished", title: "You reached your goal.",
       body: (st.reward || "").trim()
         ? `Every spin added up to exactly what you set out to save. You won ${st.chipsEarned || 0} chips along the way. Go and claim ${st.reward.trim()}.`
@@ -266,6 +279,19 @@
   // Thirteen pockets, and the ball has to have rested in each one. It comes straight out of
   // the real mechanic, so there is nothing to fake and nothing extra to explain.
 
+
+
+  /* Day one is where a 31-day commitment is abandoned. One spin, one amount, "come back
+     tomorrow" is a thin thing to get for signing up, and the outcome of a single spin can
+     also go against you, so the first day has to pay regardless of how the ball lands.
+
+     The opening bonus is chips, which cost the plan nothing: they buy days off and count
+     towards the prize, and neither touches the savings total. It tapers — three on the
+     first day, two on the second, one on the third — because a head start is only a head
+     start if it ends, and because the early days are the ones people quit on. */
+  function openingBonus(dayNumber) {
+    return Math.max(0, 4 - dayNumber);
+  }
 
   /* Picking from three amounts was not a choice: the smallest always won, because nothing
      was attached to the bigger ones. The plan reflows either way, so taking a big one now
