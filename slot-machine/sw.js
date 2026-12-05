@@ -7,7 +7,7 @@
    fallback, which is all it is needed for.
 
    Bump CACHE whenever this file changes, so the new worker installs. */
-const CACHE = "slot-machine-v2";
+const CACHE = "slot-machine-v3";
 const PAGES = ["./", "./index.html"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PAGES)).then(() => self.skipWaiting()));

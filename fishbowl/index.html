@@ -325,7 +325,7 @@ const GLYPHS = {"A":[".###.","#...#","#...#","#####","#...#","#...#","#...#"],"B
 
 /* Every kind of note. cnt = how many in a 365-day bowl. t = how it works. m = times your normal day. */
 const K = {
-  plain:   {e:"🍫", n:"Plain chocolate", c:"#E9D7C6", cnt:94, t:"fixed", m:1, lines:[
+  plain:   {e:"🍫", n:"Plain chocolate", c:"#E9D7C6", cnt:46, t:"fixed", m:1, lines:[
     "Plain chocolate. Nice and steady.","A classic. Easy win today.","Steady does it.","Just the usual today. You've got this.",
     "Nothing fancy, just a good honest saving.","Plain and simple. Pop it in.","The fish says: business as usual.",
     "A quiet one today. Quiet ones add up.","Same as always. That's how goals get reached.","Plain chocolate: never flashy, always reliable."]},
@@ -338,7 +338,7 @@ const K = {
   sweet:   {e:"🍬", n:"Sweet day off", c:"#D7F2E3", cnt:26, t:"zero", m:0, lines:[
     "Sweet! Day off.","Free day! See you tomorrow.","Rest day. Your piggy bank is napping.","Lucky you: no saving today.",
     "Day off. Put your feet up.","Nothing to do today. The fish has it covered."]},
-  coins:   {e:"👛", n:"Coin hunt", c:"#FFE7B8", cnt:12, t:"var", m:1, ask:"Count your coins and type the total. No coins? Save the amount shown.", lines:[
+  coins:   {e:"👛", n:"Coin hunt", c:"#FFE7B8", cnt:22, t:"var", m:1, ask:"Count your coins and type the total. No coins? Save the amount shown.", lines:[
     "Coin hunt! Empty the coins from your purse or pocket.","Pocket raid! All your loose change goes in.",
     "Shake your wallet: every coin goes in today.","Check the sofa, the car and your coat pockets. Every coin counts."]},
   spicy:   {e:"🌶️", n:"Spicy chilli", c:"#FFD0C8", cnt:14, t:"fixed", m:3, lines:[
@@ -355,9 +355,9 @@ const K = {
   puffer:  {e:"🐡", n:"Pufferfish", c:"#F6EBC0", cnt:10, t:"fixed", m:1.5, lines:[
     "Pufferfish! It puffed up: one and a half times the usual.","Puffed up! Save one and a half times the usual.",
     "The pufferfish is showing off: one and a half times today."]},
-  flip:    {e:"🤞", n:"Coin flip", c:"#FFE9A3", cnt:10, t:"flip", m:1, lines:[
+  flip:    {e:"🤞", n:"Coin flip", c:"#FFE9A3", cnt:20, t:"flip", m:1, lines:[
     "Coin flip! Heads is double, tails is nothing.","Feeling lucky? Flip the coin.","Heads or tails? Let the coin decide."]},
-  dice:    {e:"🎲", n:"Dice day", c:"#E8E0FA", cnt:10, t:"dice", m:7/6, lines:[
+  dice:    {e:"🎲", n:"Dice day", c:"#E8E0FA", cnt:20, t:"dice", m:7/6, lines:[
     "Dice day! Roll to see what you save.","Roll the dice and see.","Let the dice decide today."]},
   cheese:  {e:"🧀", n:"Stinky cheese", c:"#FFF0C2", cnt:8, t:"var", m:2, ask:"Type that amount. Can't remember? Save the amount shown.", lines:[
     "Stinky cheese! Save the price of the last snack you bought.","Stinky cheese: save what your last coffee or drink cost.",
@@ -365,9 +365,9 @@ const K = {
   party:   {e:"🎉", n:"Party popper", c:"#E3DBFA", cnt:8, t:"fixed", m:1, lines:[
     "Party popper! Tell someone what you're saving for.","Celebrate: write your goal on a sticky note and put it on the fridge.",
     "Pop! You're doing it. A little dance is allowed.","Party time: text a friend about your goal."]},
-  hands:   {e:"🤲", n:"Pick a hand", c:"#F9DCCB", cnt:8, t:"hands", m:1.25, lines:[
+  hands:   {e:"🤲", n:"Pick a hand", c:"#F9DCCB", cnt:18, t:"hands", m:1.25, lines:[
     "Pick a hand! One holds a double, the other a half.","Left or right? One hand is double, one is half.","Close your eyes and pick a hand."]},
-  dorn:    {e:"🎯", n:"Double or nothing", c:"#FFD6D1", cnt:8, t:"dorn", m:1, lines:[
+  dorn:    {e:"🎯", n:"Double or nothing", c:"#FFD6D1", cnt:16, t:"dorn", m:1, lines:[
     "Double or nothing! Play it safe, or flip for it.","Brave or safe? Your choice today.","Safe and steady, or double or nothing?"]},
   parrot:  {e:"🦜", n:"Copycat parrot", c:"#D4F1D2", cnt:8, t:"parrot", m:1.1, lines:[
     "Copycat parrot! It repeats your last saving.","Squawk! The parrot copies what you saved last time.",
@@ -396,7 +396,7 @@ K.finish = {e:"🏁", n:"Finish line", c:"#D7F2E3", cnt:0, t:"finish", m:1, line
   "Finish line! This is the last note in your bowl.","The last note! Save this and your goal is done."]};
 const ORDER = Object.keys(K).filter(k => K[k].cnt > 0);
 const ZERO = new Set(["sweet","treat"]);
-const FIRST = ["party","sweet","sour","flip","plain","hands","treat"];
+const FIRST = ["hands", "party", "sweet", "flip", "sour", "plain", "treat"];
 const LEVELS = [[0,"Level 1: Piggy Rookie"],[0.08,"Level 2: Coin Collector"],[0.25,"Level 3: Saving Star"],[0.5,"Level 4: Money Magician"],[0.82,"Level 5: Savings Legend"]];
 const KEY = "savings-surprise-fishbowl-v2";
 let S = null, storageOK = true, usualTouched = false, preview = null;
