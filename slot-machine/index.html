@@ -135,7 +135,7 @@ input{font-family:inherit;font-size:18px;padding:10px 12px;border:3px solid var(
 .other input{font-size:17px}
 .other .big-btn{margin-top:0;white-space:nowrap;font-size:17px;padding:10px 16px}
 /* side */
-.ticketbox{background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.15);position:relative}
+.ticketbox{margin-right:56px;background:var(--paper);border:3px solid var(--ink);border-radius:18px;padding:18px;box-shadow:0 6px 0 rgba(0,0,0,.15);position:relative}
 .stat-head{position:relative}
 .saved{font-weight:900;font-style:italic;font-size:46px;color:var(--red);line-height:1.05;display:inline-block;transform-origin:left center}
 .of{font-size:17px;color:var(--ink2)}
@@ -191,7 +191,7 @@ dialog h2{margin-top:0}
   h1{font-size:32px}
   .reel{height:216px}.sym{height:72px;font-size:44px}.sym .seven{font-size:54px}
   .marquee .t{font-size:26px}
-  .machine-wrap{padding-right:44px}
+  .machine-wrap{padding-right:44px}.ticketbox{margin-right:44px}
   .lever{top:100px;transform:scale(.8);transform-origin:top left}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -638,13 +638,30 @@ const GAME = {
   },
   autoResolve(d){
     const k = kindOf(d.code), t = K[k].t, o = outOf(d.code);
-    if (t === "coins"){ d.st.choice = "A"; d.plan = amt(o === "A" ? 3 : 0.5); }
+    if (t === "coins"){ d.st.choice = "A"; d.plan = amt(coinVal("A", o, d.code)); }
     else if (t === "dice"){ d.st.face = dieFace(o); d.plan = amt(o === "W" ? 2 : 0.5); }
     else if (t === "nospend") d.plan = amt(1);
     else if (t === "var") d.plan = amt(K[k].m);
   },
   validExtra(o){ return true; }
 };
+
+/* Three coins, three different outcomes - see the note on this change. Deterministic from
+   the card, so reloading cannot reroll it. */
+function coinVal(x, o, code){
+  if (x === o) return 3;
+  const others = ["A", "B", "C"].filter(c => c !== o);
+  const sc = String(code);
+  let h = 0;
+  for (let i = 0; i < sc.length; i++) h = (h + sc.charCodeAt(i) * (i + 1)) % 97;
+  return others[h % 2] === x ? 1 : 0;
+}
+function coinWord(v){ return v === 3 ? "Triple" : v === 1 ? "Normal" : "Day off"; }
+function coinLine(v){
+  return v === 3 ? "Triple! Great pick."
+       : v === 1 ? "A normal day. Nothing lost."
+                 : "Day off! Nothing to save today.";
+}
 function dieFace(o){ return o === "W" ? 4 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 3); }
 function combo(k){
   const s = K[k].s;
@@ -926,10 +943,10 @@ function bodyHTML(d){
     case "nospend": h += `<p class="rules">Come back tonight and tap how it went. Made it: save ${money(amt(2))}. Not today: save ${money(amt(1))}.</p>
       <div class="card-actions"><button class="big-btn" data-act="ns-yes" type="button">I made it: I saved ${money(amt(2))}</button><button class="big-btn alt" data-act="ns-no" type="button">Not today: I saved ${money(amt(1))}</button></div>`; break;
     case "coins":
-      if (!d.st.choice) h += `<p class="rules">One coin is worth triple (${money(amt(3))}). The other two are half (${money(amt(0.5))}). Which one goes in the piggy?</p>
+      if (!d.st.choice) h += `<p class="rules">One coin is worth triple (${money(amt(3))}), one is a normal day (${money(amt(1))}), and one is a day off, nothing to save. Which one goes in the piggy?</p>
         <div class="coins">${["A","B","C"].map((x,j) => `<button class="coinbtn" data-act="coin-${x}" type="button"><i></i>Coin ${j+1}</button>`).join("")}</div>`;
-      else h += `<div class="coins">${["A","B","C"].map((x,j) => `<button class="coinbtn${d.st.choice === x ? " chosen" : ""}" disabled type="button"><i></i>${x === o ? "Triple" : "Half"}</button>`).join("")}</div>
-        <p class="big" style="margin-top:10px">${d.st.choice === o ? "Triple! Great pick." : "Half! The triple was another coin."}</p>` + saveBlock(d);
+      else h += `<div class="coins">${["A","B","C"].map((x,j) => `<button class="coinbtn${d.st.choice === x ? " chosen" : ""}" disabled type="button"><i></i>${coinWord(coinVal(x, o, d.code))}</button>`).join("")}</div>
+        <p class="big" style="margin-top:10px">${coinLine(coinVal(d.st.choice, o, d.code))}</p>` + saveBlock(d);
       break;
     case "dice":
       if (!d.st.face) h += `<p class="rules">4, 5 or 6: double (${money(amt(2))}). 1, 2 or 3: half (${money(amt(0.5))}).</p><div class="die" id="die">🎲</div>
@@ -958,7 +975,7 @@ function act(d, a){
   if (a === "ns-yes"){ d.plan = amt(2); capPlan(d); return confirmSave(d, d.plan); }
   if (a === "ns-no"){ d.plan = amt(1); capPlan(d); return confirmSave(d, d.plan); }
   if (a.startsWith("coin-")){
-    d.st.choice = a.slice(5); d.plan = amt(d.st.choice === o ? 3 : 0.5); capPlan(d); save();
+    d.st.choice = a.slice(5); d.plan = amt(coinVal(d.st.choice, o, d.code)); capPlan(d); save();
     renderBody(d); const win = d.st.choice === o; sound(win ? "fanfare" : "pop"); if (win) confetti(70); focusCard(); return;
   }
   if (a === "roll"){
@@ -1139,5 +1156,15 @@ if ("serviceWorker" in navigator) addEventListener("load", () => {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 });
 </script>
+
+<style>
+/* The ticket is meant to have come out of the machine, so it must not be wider than the
+   machine, nor sit off to one side of it. .machine-wrap reserves room on the right for the
+   lever; #overlay was centred at 92% of the full column, which on a phone made the ticket
+   326px against a 310px machine, overhanging it. Mirroring the wrap's own box puts the
+   ticket exactly under the machine body at every width. */
+#overlay{width:auto;max-width:600px;margin:-6px auto 0;padding-right:56px;box-sizing:border-box}
+@media (max-width:520px){ #overlay{padding-right:44px} }
+</style>
 </body>
 </html>
