@@ -17,7 +17,7 @@
   "use strict";
   const A = window.SSApp, E = window.SSEngine, F = window.SSFun;
   const $ = A.$;
-  const KEY = "ss.jar.v1";
+  const KEY = "ss.jar.v1", TITLE = "Savings Jar";
   const STARS_FOR_REST = 5;
   const restCap = n => Math.max(1, Math.min(6, Math.round(n * 0.08)));
   const BANDS = [["lo", "a little"], ["mid", "a bit more"], ["hi", "a big one"]];
@@ -135,8 +135,8 @@
   }
 
   function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; return; }
-    $("#setup").hidden = true; $("#play").hidden = false;
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
     const saved = E.savedSoFar(st), left = Math.max(0, Math.round((st.goal - saved) * 100) / 100);
     $("#sSaved").textContent = money(saved);
     $("#sLeft").textContent = money(left);
@@ -187,5 +187,33 @@
   preview();
   window.__jar = { get st() { return st; }, get day() { return day; } };
   render();
+
+  /* ---------- settings, backup, start again ----------
+     These three games shipped without any of it: no way to change the cap, no way to start
+     over after a mistyped goal, and no backup code at all. The Start Here page and the shop
+     listing both told buyers to tap "Get my backup code", a button that did not exist. */
+  $("#setBtn").onclick = () => { $("#capEdit").value = st && st.cap ? st.cap : ""; $("#settings").showModal(); };
+  $("#setClose").onclick = () => $("#settings").close();
+  $("#capSave").onclick = () => {
+    const v = A.parseNum($("#capEdit").value);
+    st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null;
+    day = null; save(); $("#settings").close(); render(); A.toast("Saved.");
+  };
+  $("#reset").onclick = () => {
+    const b = $("#reset");
+    // two taps, not a confirm(): some in-app browsers block confirm() and it silently returns
+    // false, so the button looks dead. This is the same bug the travel game had.
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = "Tap again to delete";
+      setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000);
+      return;
+    }
+    A.store.del(KEY); st = null; day = null; $("#settings").close(); render();
+  };
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; day = null; save(); render(); }, TITLE);
+  F.backupBlock($("#settings"), () => codeDlg._open(st, () => {
+    st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save();
+  }));
+
   A.registerSW("../sw.js");
 })();

@@ -16,12 +16,32 @@
   .reels{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 0}
   .reel{position:relative;background:var(--card);border:3px solid var(--line);border-radius:15px;
     aspect-ratio:3/4;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:4px;overflow:hidden}
+    gap:3px;overflow:hidden}
   .reel.mid{border-color:var(--ink-2);border-width:4px}
-  .reel .amt{font:800 26px/1 var(--ui)}
+  /* A slot machine without symbols on the reels is three boxes with numbers in them. The
+     symbol is also what makes a match readable at a glance: one symbol per amount, so two
+     reels matching is something you SEE rather than something you work out. */
+  .reel .sym{width:46px;height:46px;display:block;flex:0 0 auto}
+  .reel .sym svg{width:100%;height:100%;display:block}
+  .reel .amt{font:800 23px/1 var(--ui)}
   .reel .tag{font:700 10px/1 var(--ui);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .reel.rolling .sym{animation:roll .16s steps(3) infinite}
   .reel.rolling .amt{animation:flick .18s steps(2) infinite}
   @keyframes flick{50%{opacity:.25;transform:translateY(-4px)}}
+  @keyframes roll{0%{transform:translateY(-14px);opacity:.35}
+                  60%{transform:translateY(5px);opacity:1}
+                  100%{transform:translateY(-14px);opacity:.35}}
+  .reel.match{background:var(--wash);border-color:var(--gold)}
+  .reel.match .sym{animation:pop .45s ease-out 1}
+  @keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
+  /* symbol colours, light theme */
+  .s-cherry{--c1:#C14A38;--c2:#357A47}
+  .s-lemon {--c1:#E3A93C;--c2:#9A6516}
+  .s-bell  {--c1:#E3A93C;--c2:#0E2E33}
+  .s-seven {--c1:#1C6A72;--c2:#1C6A72}
+  .s-clover{--c1:#357A47;--c2:#2A5E38}
+  .s-gem   {--c1:#6B4F9E;--c2:#4A3570}
+  .s-moon  {--c1:#1C6A72;--c2:#85CED1}
   .reel.held{background:var(--wash);border-color:var(--gold)}
   .reel .lock{position:absolute;top:5px;left:50%;transform:translateX(-50%);
     font:800 9px/1 var(--ui);color:var(--gold);letter-spacing:.1em;text-transform:uppercase}
@@ -34,6 +54,14 @@
   @media (prefers-color-scheme:dark){
     :root:not([data-theme=light]) .holds button{background:var(--card);color:var(--fg);border-color:var(--line);border-radius:12px}
     :root:not([data-theme=light]) .holds button[aria-pressed=true]{background:var(--aqua);color:var(--ink);border-color:var(--aqua)}
+    /* lifted for contrast against the dark card, checked the same way as the card colours */
+    :root:not([data-theme=light]) .s-cherry{--c1:#E8775F;--c2:#5BA86C}
+    :root:not([data-theme=light]) .s-lemon {--c1:#F0C063;--c2:#D39A33}
+    :root:not([data-theme=light]) .s-bell  {--c1:#F0C063;--c2:#FFFDF9}
+    :root:not([data-theme=light]) .s-seven {--c1:#17A0AC;--c2:#17A0AC}
+    :root:not([data-theme=light]) .s-clover{--c1:#5BA86C;--c2:#8FC79B}
+    :root:not([data-theme=light]) .s-gem   {--c1:#A287D6;--c2:#C3B0E6}
+    :root:not([data-theme=light]) .s-moon  {--c1:#85CED1;--c2:#17A0AC}
   }
   .verdict{text-align:center;font:800 17px/1.35 var(--ui);margin:12px 0 0}
   .verdict small{display:block;font:600 12.5px/1.4 var(--ui);color:var(--muted);margin-top:4px}
@@ -102,6 +130,23 @@
     </details>
   </section>
 </main>
+
+<nav class="bar" id="bar" hidden>
+  <button id="setBtn">Settings</button>
+</nav>
+
+<dialog id="settings"><div class="in">
+  <h2 style="margin-top:0">Settings</h2>
+  <label for="capEdit">Biggest amount for any one day</label>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit">
+  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
+  <h2>Theme</h2>
+  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <h2>Start again</h2>
+  <p class="hint">This deletes the current run on this device. Get your backup code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
+</div></dialog>
+
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
 <script src="../core/fun.js"></script>

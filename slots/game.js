@@ -18,7 +18,7 @@
   "use strict";
   const A = window.SSApp, E = window.SSEngine, F = window.SSFun;
   const $ = A.$;
-  const KEY = "ss.slots.v1";
+  const KEY = "ss.slots.v1", TITLE = "Savings Slot Machine";
   const NUDGE = 3, REST = 6;
   const restCap = n => Math.max(1, Math.min(6, Math.round(n * 0.08)));
 
@@ -49,6 +49,35 @@
     return pick.map(a => ({ a, i: seen.get(a) }));
   }
 
+
+  /* ---------- reel symbols ---------- */
+  /* One symbol per candidate AMOUNT for the day, never repeated inside a day, so "two the
+     same" is something the eye catches before the brain compares two numbers. A day off
+     always wears the moon, because it is the one outcome that is not an amount. */
+  const SYM = {
+    cherry: `<svg viewBox="0 0 48 48" fill="none"><path d="M24 7c-6 6-12 9-13 17" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/><path d="M24 7c4 7 9 10 13 15" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/><path d="M24 7c4-3 9-2 11 1-4 2-8 2-11-1z" fill="var(--c2)"/><circle cx="12" cy="33" r="8" fill="var(--c1)"/><circle cx="36" cy="33" r="8" fill="var(--c1)"/></svg>`,
+    lemon:  `<svg viewBox="0 0 48 48" fill="none"><ellipse cx="24" cy="26" rx="16" ry="12" fill="var(--c1)"/><path d="M8 26h32M24 14v24M12 18l24 16M36 18L12 34" stroke="var(--c2)" stroke-width="2" stroke-linecap="round" opacity=".55"/></svg>`,
+    bell:   `<svg viewBox="0 0 48 48" fill="none"><path d="M24 8c-7 0-11 5-11 12 0 8-3 11-4 13h30c-1-2-4-5-4-13 0-7-4-12-11-12z" fill="var(--c1)" stroke="var(--c2)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="38" r="4" fill="var(--c2)"/><path d="M24 8V5" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/></svg>`,
+    seven:  `<svg viewBox="0 0 48 48" fill="none"><path d="M13 13h22L23 40" stroke="var(--c1)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    clover: `<svg viewBox="0 0 48 48" fill="none"><g fill="var(--c1)"><circle cx="17" cy="17" r="8"/><circle cx="31" cy="17" r="8"/><circle cx="17" cy="29" r="8"/><circle cx="31" cy="29" r="8"/></g><path d="M24 30c0 6-3 9-6 11" stroke="var(--c2)" stroke-width="3" stroke-linecap="round"/></svg>`,
+    gem:    `<svg viewBox="0 0 48 48" fill="none"><path d="M14 12h20l8 11-18 17L6 23z" fill="var(--c1)" stroke="var(--c2)" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 23h36M14 12l10 11M34 12L24 23M24 23v17" stroke="var(--c2)" stroke-width="2" opacity=".6"/></svg>`,
+    moon:   `<svg viewBox="0 0 48 48" fill="none"><path d="M30 8a17 17 0 100 32 14 14 0 010-32z" fill="var(--c2)" stroke="var(--c1)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="36" cy="14" r="1.8" fill="var(--c1)"/><circle cx="41" cy="22" r="1.4" fill="var(--c1)"/></svg>`,
+  };
+  const SYM_POOL = ["cherry", "lemon", "bell", "seven", "clover", "gem"];
+
+  // Which symbol each of today's candidates wears. Distinct by construction: a repeat would
+  // make two different amounts look like a match, which is the one thing the symbol is for.
+  function symbolsFor(cands) {
+    const r = E.rng(st.seed + ":sym:" + Object.keys(st.log).length);
+    const pool = SYM_POOL.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    let n = 0;
+    return cands.map(c => c.a === 0 ? "moon" : pool[n++ % pool.length]);
+  }
+
   function spinsLeft() { return st.mults.length - Object.keys(st.log).length; }
   function restsUsed() { return Object.values(st.log).filter(a => a === 0).length; }
   function dueCount() {
@@ -61,7 +90,7 @@
 
   function startDay() {
     const cands = candidates();
-    day = { phase: "ready", reels: [0, 0, 0], held: null, cands, free: 0 };
+    day = { phase: "ready", reels: [0, 0, 0], held: null, cands, free: 0, syms: symbolsFor(cands) };
   }
 
   async function spinAll() {
@@ -122,11 +151,18 @@
     // "you save this" wrapped to two lines in the middle reel and squeezed the amount,
     // which is the one thing on the reel that matters.
     const tags = ["left", "you save", "right"];
+    const ready = day.phase === "ready";
+    // mark the reels that match, so a pair or a triple reads instantly
+    const hits = {};
+    if (!ready && day.phase !== "rolling") day.reels.forEach(v => hits[v] = (hits[v] || 0) + 1);
     $("#reels").innerHTML = day.reels.map((v, k) => {
       const a = day.cands[v] ? day.cands[v].a : 0;
-      return `<div class="reel${k === 1 ? " mid" : ""}${day.held === k ? " held" : ""}${day.phase === "rolling" && day.held !== k ? " rolling" : ""}">
+      const key = ready ? null : (day.syms && day.syms[v]) || "seven";
+      const matched = !ready && hits[v] > 1;
+      return `<div class="reel${k === 1 ? " mid" : ""}${day.held === k ? " held" : ""}${matched ? " match" : ""}${day.phase === "rolling" && day.held !== k ? " rolling" : ""}">
         ${day.held === k ? '<span class="lock">held</span>' : ""}
-        <span class="amt">${day.phase === "ready" ? "—" : (a === 0 ? "off" : money(a))}</span>
+        <span class="sym${key ? " s-" + key : ""}" aria-hidden="true">${key ? SYM[key] : SYM.seven}</span>
+        <span class="amt">${ready ? "—" : (a === 0 ? "off" : money(a))}</span>
         <span class="tag">${tags[k]}</span></div>`;
     }).join("");
   }
@@ -183,8 +219,8 @@
   }
 
   function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; return; }
-    $("#setup").hidden = true; $("#play").hidden = false;
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true; return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
     const saved = E.savedSoFar(st), left = Math.max(0, Math.round((st.goal - saved) * 100) / 100);
     $("#sSaved").textContent = money(saved);
     $("#sLeft").textContent = money(left);
@@ -236,5 +272,33 @@
   preview();
   window.__slots = { get st() { return st; }, get day() { return day; } };
   render();
+
+  /* ---------- settings, backup, start again ----------
+     These three games shipped without any of it: no way to change the cap, no way to start
+     over after a mistyped goal, and no backup code at all. The Start Here page and the shop
+     listing both told buyers to tap "Get my backup code", a button that did not exist. */
+  $("#setBtn").onclick = () => { $("#capEdit").value = st && st.cap ? st.cap : ""; $("#settings").showModal(); };
+  $("#setClose").onclick = () => $("#settings").close();
+  $("#capSave").onclick = () => {
+    const v = A.parseNum($("#capEdit").value);
+    st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null;
+    day = null; save(); $("#settings").close(); render(); A.toast("Saved.");
+  };
+  $("#reset").onclick = () => {
+    const b = $("#reset");
+    // two taps, not a confirm(): some in-app browsers block confirm() and it silently returns
+    // false, so the button looks dead. This is the same bug the travel game had.
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = "Tap again to delete";
+      setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000);
+      return;
+    }
+    A.store.del(KEY); st = null; day = null; $("#settings").close(); render();
+  };
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; day = null; save(); render(); }, TITLE);
+  F.backupBlock($("#settings"), () => codeDlg._open(st, () => {
+    st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save();
+  }));
+
   A.registerSW("../sw.js");
 })();

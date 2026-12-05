@@ -102,6 +102,23 @@
     </details>
   </section>
 </main>
+
+<nav class="bar" id="bar" hidden>
+  <button id="setBtn">Settings</button>
+</nav>
+
+<dialog id="settings"><div class="in">
+  <h2 style="margin-top:0">Settings</h2>
+  <label for="capEdit">Biggest amount for any one day</label>
+  <input id="capEdit" inputmode="decimal" placeholder="No limit">
+  <div class="row" style="margin-top:12px"><button id="capSave">Save</button><button class="ghost" id="setClose">Close</button></div>
+  <h2>Theme</h2>
+  <select id="theme"><option value="">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <h2>Start again</h2>
+  <p class="hint">This deletes the current jar on this device. Get your backup code first if you might want it back.</p>
+  <button class="ghost" id="reset" style="border-color:var(--coral);color:var(--coral)">Delete and start again</button>
+</div></dialog>
+
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
 <script src="../core/fun.js"></script>

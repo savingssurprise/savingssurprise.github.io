@@ -5,9 +5,11 @@
    days still to come after every entry, so the last spin lands exactly on the goal.
 
    The day is a sequence, not a single spin:
-     1. call HIGH or LOW before it moves
+     1. bet RED or BLACK before it moves, the bet people actually make at a table
      2. watch it land
-     3. called it right? YOU pick which of the three amounts to take. Wrong? the wheel picks.
+     3. your colour came up? YOU pick which of the three amounts to take. Otherwise the
+        pocket decides: red pays the small amount, black the big one, and the green zero
+        pays the middle one.
      4. right calls earn chips; chips buy a rest day, up to a cap
 
    Why a call and not just a spin: a spin on its own is one tap with decoration around it,
@@ -60,61 +62,111 @@
     const elapsed = Math.min(st.mults.length, E.dayIndex(st.start, E.todayISO()) + 1);
     return Math.max(0, elapsed - done);
   }
+
   function spinsLeft() { return st.mults.length - Object.keys(st.log).length; }
   function restsUsed() { return Object.values(st.log).filter(a => a === 0).length; }
 
   /* ---------- the wheel ---------- */
-  function wheelSVG(cands) {
-    const n = cands.length;
-    const cols = ["#7FB58A", "#E3A93C", "#C14A38"];            // low, middle, high
-    const seg = 360 / POCKETS, parts = [];
-    for (let p = 0; p < POCKETS; p++) {
-      const k = p % n, c = cols[n === 3 ? k : (k === 0 ? 0 : 2)];
-      const a0 = (p * seg - 90) * Math.PI / 180, a1 = ((p + 1) * seg - 90) * Math.PI / 180;
-      const x0 = 50 + 48 * Math.cos(a0), y0 = 50 + 48 * Math.sin(a0);
-      const x1 = 50 + 48 * Math.cos(a1), y1 = 50 + 48 * Math.sin(a1);
-      parts.push(`<path d="M50 50L${x0.toFixed(2)} ${y0.toFixed(2)}A48 48 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${c}"/>`);
-      const am = (p * seg + seg / 2 - 90) * Math.PI / 180;
-      const tx = 50 + 33 * Math.cos(am), ty = 50 + 33 * Math.sin(am);
-      parts.push(`<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" text-anchor="middle" dominant-baseline="central"
-        font-size="8" font-weight="700" fill="#0E2E33">${cands[k].a === 0 ? "off" : money(cands[k].a)}</text>`);
+  /* A wheel that reads as a roulette wheel: a green zero and twelve pockets alternating red
+     and black, frets between them, numbers standing radially, a turret on the hub. The old
+     one was twelve plain wedges carrying three repeated numbers, which is not a game anyone
+     recognises. */
+  const N = 13, SEG = 360 / N;
+  const RED = [1, 3, 5, 7, 9, 11];
+  const COLOUR = n => n === 0 ? "green" : RED.includes(n) ? "red" : "black";
+  const PC = { red: "#C14A38", black: "#1A2B2E", green: "#357A47", gold: "#E3A93C",
+               rim: "#0E2E33", face: "#FFFDF9", felt: "#14494E" };
+  const pol = (cx, cy, r, deg) => { const a = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const arcPath = (c, rO, rI, a0, a1) => {
+    const [x0, y0] = pol(c, c, rO, a0), [x1, y1] = pol(c, c, rO, a1);
+    const [x2, y2] = pol(c, c, rI, a1), [x3, y3] = pol(c, c, rI, a0);
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)}A${rO} ${rO} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`
+         + `L${x2.toFixed(2)} ${y2.toFixed(2)}A${rI} ${rI} 0 0 0 ${x3.toFixed(2)} ${y3.toFixed(2)}Z`;
+  };
+  const pocketAngle = n => n * SEG + SEG / 2;
+
+  function wheelSVG() {
+    const C = 100, rO = 96, rNum = 78, rI = 62, rHub = 30;
+    let o = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="99" fill="${PC.rim}"/>`;
+    for (let n = 0; n < N; n++) {
+      const a0 = n * SEG;
+      o += `<path d="${arcPath(C, rO, rI, a0, a0 + SEG)}" fill="${PC[COLOUR(n)]}"/>`;
+      const [fx, fy] = pol(C, C, rO, a0), [gx, gy] = pol(C, C, rI, a0);
+      o += `<path d="M${fx.toFixed(2)} ${fy.toFixed(2)}L${gx.toFixed(2)} ${gy.toFixed(2)}" stroke="${PC.gold}" stroke-width="1.1" opacity=".55"/>`;
+      const [tx, ty] = pol(C, C, rNum, a0 + SEG / 2);
+      o += `<text x="${tx.toFixed(2)}" y="${ty.toFixed(2)}" fill="${PC.face}" font-size="12" font-weight="700"
+        text-anchor="middle" dominant-baseline="central"
+        transform="rotate(${(a0 + SEG / 2).toFixed(1)} ${tx.toFixed(2)} ${ty.toFixed(2)})">${n}</text>`;
     }
-    return `<svg viewBox="0 0 100 100" aria-hidden="true">${parts.join("")}
-      <circle cx="50" cy="50" r="48" fill="none" stroke="#0E2E33" stroke-width="2"/></svg>`;
+    o += `<circle cx="100" cy="100" r="${rI}" fill="none" stroke="${PC.gold}" stroke-width="2"/>`;
+    o += `<circle cx="100" cy="100" r="${rHub + 14}" fill="${PC.felt}"/>`;
+    o += `<circle cx="100" cy="100" r="${rHub}" fill="${PC.rim}" stroke="${PC.gold}" stroke-width="2"/>`;
+    for (let k = 0; k < 4; k++) { const [sx, sy] = pol(C, C, rHub + 13, k * 90 + 45);
+      o += `<path d="M100 100L${sx.toFixed(2)} ${sy.toFixed(2)}" stroke="${PC.gold}" stroke-width="2.4" stroke-linecap="round"/>`; }
+    return o + `</svg>`;
+  }
+
+  // Which amount a pocket pays. Red is the small one, black the big one, the zero the middle
+  // one, so the colour you bet on is also the size of the amount you are betting on.
+  function amountForPocket(n, cands) {
+    if (cands.length === 1) return 0;
+    if (cands.length === 2) return n === 0 ? 0 : COLOUR(n) === "red" ? 0 : 1;
+    return n === 0 ? 1 : COLOUR(n) === "red" ? 0 : 2;
   }
 
   function startDay() {
     const cands = candidates();
-    day = { phase: cands.length > 1 ? "call" : "forced", call: null, landed: null, cands, turn: 0 };
+    day = { phase: cands.length > 1 ? "call" : "forced", bet: null, landed: null, cands, turn: 0, ballTurn: 0 };
     if (cands.length === 1) day.landed = 0;
   }
 
-  async function spin(call) {
-    day.call = call; day.phase = "spinning";
+  async function spin(bet) {
+    day.bet = bet; day.phase = "spinning";
     render();
-    const n = day.cands.length;
     const r = E.rng(st.seed + ":spin:" + Object.keys(st.log).length);
-    const pocket = Math.floor(r() * POCKETS);
-    const landed = pocket % n;
-    const seg = 360 / POCKETS;
-    day.turn += 360 * 5 + (POCKETS - pocket) * seg - seg / 2;
-    const w = $("#wheel");
+    const pocket = Math.floor(r() * N);
+    day.pocket = pocket;
+    day.landed = amountForPocket(pocket, day.cands);
+
+    // The wheel turns one way and the ball the other, which is how a real one works and
+    // what makes the stop feel like a stop rather than a number appearing.
+    day.turn += 360 * 4 + (360 - pocketAngle(pocket));
+    const w = $("#wheel"), ball = $("#ball");
     w.classList.remove("still");
     w.style.setProperty("--turn", day.turn + "deg");
-    await new Promise(r2 => setTimeout(r2, 2700));
-    day.landed = landed;
-    const isHigh = landed === n - 1, isLow = landed === 0;
-    const right = (call === "high" && isHigh) || (call === "low" && isLow);
-    day.right = right;
+    // The wheel turn brings the winning pocket to the top, under the pin, so the ball has to
+    // finish at the top too. Anything else and the ball sits in a pocket the game is not
+    // reading out, which is worse than having no ball at all.
+    if (ball) {
+      day.ballTurn = (day.ballTurn || 0) - 360 * 3;
+      ball.classList.add("go");
+      ball.style.setProperty("--ball", day.ballTurn + "deg");
+    }
+    await new Promise(r2 => setTimeout(r2, 2900));
+    if (ball) ball.classList.remove("go");
+
+    const col = COLOUR(pocket);
+    const right = col === bet;
+    day.colour = col; day.right = right;
     if (right) { st.chips = (st.chips || 0) + 1; F.burst($("#table"), ["#E3A93C", "#85CED1"]); }
-    day.phase = right ? "choose" : "forced";
+    day.phase = right && day.cands.length > 1 ? "choose" : "forced";
     save(); render();
   }
 
   function take(k) {
     const c = day.cands[k];
     E.record(st, c.i, c.a);
-    st.lastCall = day.call || "-";
+    st.lastCall = day.bet || "-";
+    // The engine stores only the amount per day, so the streak and the collection need
+    // their own record: the dates played, and every pocket the ball has visited.
+    st.days = st.days || [];
+    const today = E.todayISO();
+    if (!st.days.includes(today)) st.days.push(today);
+    if (day.pocket != null) {
+      st.pockets = st.pockets || {};
+      st.pockets[day.pocket] = (st.pockets[day.pocket] || 0) + 1;
+    }
     save();
     const done = spinsLeft() === 0;
     day = null;
@@ -135,6 +187,60 @@
     A.toast("A day off. The spins to come pick it up.");
   }
 
+  /* ---------- how you are doing ---------- */
+  // "By today you should have X" is the line the old computer version led with, and the one
+  // thing a saver actually wants to know. It is an estimate, worded as one: the plan reflows
+  // whenever a day is missed, so a to-the-penny "should have" would be a different number
+  // tomorrow for the same past.
+  function paceLine() {
+    const total = st.mults.length;
+    const elapsed = Math.min(total, E.dayIndex(st.start, E.todayISO()) + 1);
+    if (elapsed <= 0) return "";
+    const expect = E.roundTo(st.goal * elapsed / total, st.step);
+    const have = E.savedSoFar(st);
+    const diff = E.roundTo(Math.abs(have - expect), st.step);
+    if (have >= expect) {
+      return diff > 0
+        ? `<p class="pace good">By today you need about <b>${money(expect)}</b>. You have ${money(have)} &mdash; <b>${money(diff)} ahead</b>.</p>`
+        : `<p class="pace good">By today you need about <b>${money(expect)}</b>. You are right on track.</p>`;
+    }
+    return `<p class="pace behind">By today you need about <b>${money(expect)}</b>. You have ${money(have)} &mdash; <b>${money(diff)} to catch up</b>.<small>Miss a day and the spins to come pick it up. Nothing is lost.</small></p>`;
+  }
+
+  /* ---------- the collection ---------- */
+  // Thirteen pockets, and the ball has to have rested in each one. It comes straight out of
+  // the real mechanic, so there is nothing to fake and nothing extra to explain.
+
+  /* The standout results get a name, the way a table calls them out. Nothing here invents a
+     payout: the amounts are the planned ones either way, so the ribbon describes the spin,
+     not a bonus the game did not give. */
+  function ribbon() {
+    if (day.pocket == null) return "";
+    const seen = (st.pockets || {})[day.pocket] || 0;
+    const big = day.cands.length > 1 && day.landed === day.cands.length - 1;
+    if (day.pocket === 0) return `<span class="rib rib-zero">Green zero &middot; one in thirteen</span>`;
+    if (!seen) return `<span class="rib rib-new">New pocket &middot; ${Object.keys(st.pockets || {}).length + 1} of ${N}</span>`;
+    if (day.right && big) return `<span class="rib rib-big">Your colour, and the big one</span>`;
+    if (seen >= 3) return `<span class="rib">Pocket ${day.pocket} again &middot; ${seen + 1} times now</span>`;
+    return "";
+  }
+
+  function openCollection() {
+    const found = st.pockets || {};
+    const n = Object.keys(found).length;
+    const cells = [];
+    for (let i = 0; i < N; i++) {
+      const got = found[i] || 0;
+      cells.push(`<div class="pk${got ? "" : " no"} pk-${COLOUR(i)}">
+        <span class="pkn">${got ? i : "?"}</span>
+        <b>${got ? got + (got === 1 ? " time" : " times") : "not yet"}</b></div>`);
+    }
+    F.sheet("Pockets found", `<p class="cap" style="margin:0">Pockets</p>
+      <p class="amount" style="margin:0 0 6px">${n} of ${N}</p>
+      <p class="hint">Every pocket the ball has come to rest in. The green zero is the rare one: it comes up about once in thirteen spins.</p>
+      <div class="pkgrid">${cells.join("")}</div>`);
+  }
+
   /* ---------- render ---------- */
   function renderStage() {
     const el = $("#stage");
@@ -144,11 +250,13 @@
     const n = day.cands.length;
 
     if (day.phase === "call") {
-      el.innerHTML = `<p class="hint" style="margin:10px 0 0">Call it before it spins. Get it right and you choose which amount to take.</p>
+      const lo = day.cands[0], hi = day.cands[n - 1], mid = n > 2 ? day.cands[1] : null;
+      el.innerHTML = `<p class="hint" style="margin:10px 0 0">Bet a colour before it spins. If your colour comes up, <b>you</b> pick the amount.</p>
         <div class="calls">
-          <button data-c="low" aria-pressed="false">LOW<span class="sub">it stops on ${label(day.cands[0].a)}</span></button>
-          <button data-c="high" aria-pressed="false">HIGH<span class="sub">it stops on ${label(day.cands[n-1].a)}</span></button>
-        </div>`;
+          <button data-c="red" class="bet-red"><span class="chip-dot"></span>RED<span class="sub">pays ${label(lo.a)}</span></button>
+          <button data-c="black" class="bet-black"><span class="chip-dot"></span>BLACK<span class="sub">pays ${label(hi.a)}</span></button>
+        </div>
+        ${mid ? `<p class="zero-note">Green <b>0</b> pays ${label(mid.a)} and nobody wins the colour.</p>` : ""}`;
       el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => spin(b.dataset.c));
       return;
     }
@@ -156,11 +264,15 @@
 
     const landedAmt = label(day.cands[day.landed].a);
     if (day.phase === "choose") {
-      el.innerHTML = `<p class="verdict">You called it. It stopped on ${landedAmt} — now you pick.</p>
+      el.innerHTML = `${ribbon()}<p class="verdict">${day.colour === "red" ? "Red" : "Black"} came up on ${day.pocket}. Your bet. Now you pick.</p>
         <div class="pockets">${day.cands.map((c, k) =>
           `<button data-k="${k}"><b>${c.a === 0 ? "Take a day off" : money(c.a)}</b>${k === day.landed ? '<span class="sub">where it landed</span>' : ""}</button>`).join("")}</div>`;
     } else {
-      el.innerHTML = `<p class="verdict${day.call ? " miss" : ""}">${day.call ? "Not this time." : "One amount left."} The wheel says ${landedAmt}.</p>
+      el.innerHTML = `${ribbon()}<p class="verdict${day.bet ? " miss" : ""}">${
+          !day.bet ? "One amount left." :
+          day.colour === "green" ? `Green zero. Nobody wins the colour.` :
+          `${day.colour === "red" ? "Red" : "Black"} on ${day.pocket}. Not your bet.`
+        } The pocket pays ${landedAmt}.</p>
         <div class="pockets"><button data-k="${day.landed}"><b>${day.cands[day.landed].a === 0 ? "Take the day off" : "Save " + landedAmt}</b></button></div>`;
     }
     el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => take(+b.dataset.k));
@@ -176,8 +288,12 @@
   }
 
   function render() {
-    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; return; }
-    $("#setup").hidden = true; $("#play").hidden = false;
+    if (!st) { $("#setup").hidden = false; $("#play").hidden = true; $("#bar").hidden = true;
+      $("#streak").innerHTML = ""; return; }
+    $("#setup").hidden = true; $("#play").hidden = false; $("#bar").hidden = false;
+    const sn = F.streak(st.days || []);
+    $("#streak").innerHTML = sn > 1 ? F.flameSVG(sn) : "";
+    $("#paceSlot").innerHTML = paceLine();
     const saved = E.savedSoFar(st), left = Math.max(0, Math.round((st.goal - saved) * 100) / 100);
     $("#sSaved").textContent = money(saved);
     $("#sLeft").textContent = money(left);
@@ -238,5 +354,34 @@
   preview();
   window.__roulette = { get st() { return st; }, get day() { return day; }, take, spin };
   render();
+
+  /* ---------- settings, backup, start again ----------
+     These three games shipped without any of it: no way to change the cap, no way to start
+     over after a mistyped goal, and no backup code at all. The Start Here page and the shop
+     listing both told buyers to tap "Get my backup code", a button that did not exist. */
+  $("#colBtn").onclick = openCollection;
+  $("#setBtn").onclick = () => { $("#capEdit").value = st && st.cap ? st.cap : ""; $("#settings").showModal(); };
+  $("#setClose").onclick = () => $("#settings").close();
+  $("#capSave").onclick = () => {
+    const v = A.parseNum($("#capEdit").value);
+    st.cap = isFinite(v) && v > 0 ? E.roundTo(v, st.step) : null;
+    day = null; save(); $("#settings").close(); render(); A.toast("Saved.");
+  };
+  $("#reset").onclick = () => {
+    const b = $("#reset");
+    // two taps, not a confirm(): some in-app browsers block confirm() and it silently returns
+    // false, so the button looks dead. This is the same bug the travel game had.
+    if (!b.dataset.sure) {
+      b.dataset.sure = 1; b.textContent = "Tap again to delete";
+      setTimeout(() => { delete b.dataset.sure; b.textContent = "Delete and start again"; }, 4000);
+      return;
+    }
+    A.store.del(KEY); st = null; day = null; $("#settings").close(); render();
+  };
+  const codeDlg = A.saveCodeDialog(() => st, obj => { st = obj; day = null; save(); render(); }, TITLE);
+  F.backupBlock($("#settings"), () => codeDlg._open(st, () => {
+    st.meta = st.meta || {}; st.meta.lastBackup = E.todayISO(); save();
+  }));
+
   A.registerSW("../sw.js");
 })();
