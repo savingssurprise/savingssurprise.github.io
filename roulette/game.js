@@ -194,7 +194,14 @@
       const outstanding = Math.max(0, E.roundTo(st.goal - E.savedSoFar(st), st.step));
       amount = Math.min(E.roundTo(c.a * 2, st.step), outstanding);
     }
+    // A planned rest day pays nothing, so say that rather than leaving a colour next to a 0
+    // and letting the person wonder what went wrong.
+    const note = amount === 0 ? "A day off the plan had in it"
+              : opts.doubled ? resultNote() + " \u00b7 doubled"
+              : opts.treat ? resultNote() + " \u00b7 kept the extra"
+              : resultNote();
     E.record(st, c.i, amount);
+    noteDay(c.i, note);
 
     if (opts.treat) {
       // The money is not saved and not spent by the game: it is the person's, and the game
@@ -248,6 +255,7 @@
     if (!open.length) return;
     st.chips -= CHIPS_FOR_REST;
     E.record(st, open[0], 0);
+    noteDay(open[0], "Day off, bought with chips");
     save(); day = null; render();
     A.toast("A day off. The spins to come pick it up.");
   }
@@ -280,6 +288,22 @@
   // the real mechanic, so there is nothing to fake and nothing extra to explain.
 
 
+
+
+  /* The log showed the plan slot a day was booked against ("Day 13" on a first ever spin)
+     under a column headed "Call" that was left over from an older bet and never filled.
+     Neither told the person anything. It now records the date and what the wheel did. */
+  function resultNote() {
+    if (!day) return "";
+    const where = day.colour === "green" ? "Green zero"
+      : `${day.colour === "red" ? "Red" : "Black"} ${day.pocket}`;
+    const mine = day.colour && day.colour === day.bet ? " \u00b7 your colour" : "";
+    return where + mine;
+  }
+  function noteDay(i, text) {
+    st.note = st.note || {};
+    st.note[i] = { d: E.todayISO(), r: text };
+  }
 
   /* Day one is where a 31-day commitment is abandoned. One spin, one amount, "come back
      tomorrow" is a thin thing to get for signing up, and the outcome of a single spin can
@@ -459,8 +483,18 @@
       ? (day.cands[day.landed].a === 0 ? "off" : money(day.cands[day.landed].a))
       : (day.phase === "spinning" ? "…" : "?");
     renderStage(); renderChips();
-    const rows = Object.keys(st.log).sort((a, b) => a - b).map(i =>
-      `<tr><td>${+i + 1}</td><td>${st.log[i] === 0 ? "day off" : ""}</td><td>${money(st.log[i])}</td></tr>`).join("");
+    // Newest first: the thing a person looks for is what happened today, not what happened
+    // on the day they started.
+    const rows = Object.keys(st.log).sort((a, b) => {
+      const da = (st.note || {})[a], db = (st.note || {})[b];
+      if (da && db && da.d !== db.d) return da.d < db.d ? 1 : -1;
+      return b - a;
+    }).map(i => {
+      const nt = (st.note || {})[i] || {};
+      return `<tr><td>${nt.d ? A.niceDate(nt.d) : "\u2014"}</td>`
+           + `<td>${nt.r || (st.log[i] === 0 ? "Day off" : "\u2014")}</td>`
+           + `<td>${money(st.log[i])}</td></tr>`;
+    }).join("");
     $("#log").innerHTML = rows || `<tr><td colspan="3" class="hint">Nothing yet.</td></tr>`;
   }
 
