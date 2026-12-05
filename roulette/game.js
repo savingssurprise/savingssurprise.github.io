@@ -121,6 +121,34 @@
     if (cands.length === 1) day.landed = 0;
   }
 
+
+  /* The double is a second spin on the colour already backed. Win and today's amount doubles,
+     which puts the person ahead and shrinks every day still to come; lose and today drops to
+     the smallest amount. The total never moves either way, because the plan reflows after
+     every entry. */
+  async function doubleSpin() {
+    day.phase = "spinning"; render();
+    const r = E.rng(st.seed + ":dbl:" + Object.keys(st.log).length);
+    const pocket = Math.floor(r() * N);
+    day.pocket = pocket;
+    day.turn += 360 * 3 + (360 - pocketAngle(pocket));
+    const w = $("#wheel"), ball = $("#ball");
+    w.classList.remove("still");
+    w.style.setProperty("--turn", day.turn + "deg");
+    if (ball) { day.ballTurn = (day.ballTurn || 0) - 360 * 3;
+      ball.classList.add("go"); ball.style.setProperty("--ball", day.ballTurn + "deg"); }
+    await new Promise(x => setTimeout(x, 2900));
+    if (ball) ball.classList.remove("go");
+    day.colour = COLOUR(pocket);
+    if (day.colour === day.bet) {
+      day.phase = "doubled";
+      F.burst($("#table"), ["#E3A93C", "#C14A38", "#85CED1"]);
+    } else {
+      day.phase = "lost"; day.landed = 0;
+    }
+    save(); render();
+  }
+
   async function spin(bet) {
     day.bet = bet; day.phase = "spinning";
     render();
@@ -154,12 +182,31 @@
     save(); render();
   }
 
-  function take(k) {
+  function take(k, opts) {
+    opts = opts || {};
     const c = day.cands[k];
-    E.record(st, c.i, c.a);
+    const n = day.cands.length;
+    let amount = c.a;
+
+    if (opts.doubled) {
+      // Never let a double overshoot: the goal is exact, so the most today can take is
+      // everything still outstanding.
+      const outstanding = Math.max(0, E.roundTo(st.goal - E.savedSoFar(st), st.step));
+      amount = Math.min(E.roundTo(c.a * 2, st.step), outstanding);
+    }
+    E.record(st, c.i, amount);
+
+    if (opts.treat) {
+      // The money is not saved and not spent by the game: it is the person's, and the game
+      // says so out loud. It costs the plan nothing, because the planned amount still went in.
+      st.treats = st.treats || [];
+      st.treats.push({ d: E.todayISO(), a: c.a });
+    }
+
+    const gained = chipsForRank(k, n) + (opts.doubleWin ? 2 : 0);
+    if (gained) st.chips = (st.chips || 0) + gained;
+
     st.lastCall = day.bet || "-";
-    // The engine stores only the amount per day, so the streak and the collection need
-    // their own record: the dates played, and every pocket the ball has visited.
     st.days = st.days || [];
     const today = E.todayISO();
     if (!st.days.includes(today)) st.days.push(today);
@@ -171,6 +218,7 @@
     const done = spinsLeft() === 0;
     day = null;
     render();
+    if (gained) A.toast(gained === 1 ? "A chip." : gained + " chips.");
     if (done) F.celebrate({ kicker: "Finished", title: "You reached your goal.",
       body: "Every spin added up to exactly what you set out to save.", button: "Lovely" });
   }
@@ -211,6 +259,23 @@
   // Thirteen pockets, and the ball has to have rested in each one. It comes straight out of
   // the real mechanic, so there is nothing to fake and nothing extra to explain.
 
+
+  /* Picking from three amounts was not a choice: the smallest always won, because nothing
+     was attached to the bigger ones. The plan reflows either way, so taking a big one now
+     is really a decision to get ahead — and that is what the chips pay for. Smallest earns
+     nothing, middle one chip, biggest two. Chips buy days off, so the trade is honest:
+     more today, less to do later. */
+  const CHIPS_FOR_RANK = [0, 1, 2];
+  function chipsForRank(k, n) {
+    if (n <= 1) return 0;
+    if (n === 2) return k === 1 ? 2 : 0;
+    return CHIPS_FOR_RANK[k] || 0;
+  }
+  function chipNote(k, n) {
+    const c = chipsForRank(k, n);
+    return c ? `<span class="sub">+${c} chip${c > 1 ? "s" : ""}</span>` : "";
+  }
+
   /* The standout results get a name, the way a table calls them out. Nothing here invents a
      payout: the amounts are the planned ones either way, so the ribbon describes the spin,
      not a bonus the game did not give. */
@@ -235,10 +300,17 @@
         <span class="pkn">${got ? i : "?"}</span>
         <b>${got ? got + (got === 1 ? " time" : " times") : "not yet"}</b></div>`);
     }
+    const tr = st.treats || [];
+    const treatBlock = tr.length
+      ? `<h2>Kept for yourself</h2><p class="hint">Won on a double and kept rather than saved. The plan never noticed.</p>
+         <ul class="treats">${tr.slice().reverse().slice(0, 12).map(t =>
+           `<li><b>${money(t.a)}</b><span>${A.niceDate(t.d)}</span></li>`).join("")}</ul>
+         <p class="cap" style="margin:8px 0 0">${money(tr.reduce((x, t) => x + t.a, 0))} kept in ${tr.length} win${tr.length > 1 ? "s" : ""}</p>`
+      : `<h2>Kept for yourself</h2><p class="hint">Win a double and you can keep the extra instead of saving it. Nothing kept yet.</p>`;
     F.sheet("Pockets found", `<p class="cap" style="margin:0">Pockets</p>
       <p class="amount" style="margin:0 0 6px">${n} of ${N}</p>
       <p class="hint">Every pocket the ball has come to rest in. The green zero is the rare one: it comes up about once in thirteen spins.</p>
-      <div class="pkgrid">${cells.join("")}</div>`);
+      <div class="pkgrid">${cells.join("")}</div>${treatBlock}`);
   }
 
   /* ---------- render ---------- */
@@ -262,12 +334,46 @@
     }
     if (day.phase === "spinning") { el.innerHTML = `<p class="verdict">Spinning…</p>`; return; }
 
+    if (day.phase === "gamble") {
+      const a = day.cands[day.pick].a;
+      el.innerHTML = `<p class="verdict">You picked ${money(a)}.</p>
+        <div class="pockets">
+          <button data-g="keep"><b>Save ${money(a)}</b><span class="sub">bank it and move on</span></button>
+          <button data-g="risk" class="risky"><b>Double or nothing</b><span class="sub">one more spin on the same colour</span></button>
+        </div>
+        <p class="hint" style="margin:10px 0 0">Win and it doubles &mdash; save it and get ahead, or keep the extra for yourself.
+          Lose and today drops to ${money(day.cands[0].a)}.</p>`;
+      el.querySelector('[data-g="keep"]').onclick = () => take(day.pick);
+      el.querySelector('[data-g="risk"]').onclick = () => doubleSpin();
+      return;
+    }
+
+    if (day.phase === "doubled") {
+      const a = day.cands[day.pick].a;
+      el.innerHTML = `<span class="rib rib-big">Doubled</span>
+        <p class="verdict">${day.colour === "red" ? "Red" : "Black"} again on ${day.pocket}. ${money(a)} became ${money(a * 2)}.</p>
+        <div class="pockets">
+          <button data-d="save"><b>Save ${money(a * 2)}</b><span class="sub">the days to come get smaller</span></button>
+          <button data-d="treat"><b>Save ${money(a)}, keep ${money(a)}</b><span class="sub">the extra is yours to spend</span></button>
+        </div>`;
+      el.querySelector('[data-d="save"]').onclick = () => take(day.pick, { doubled: true, doubleWin: true });
+      el.querySelector('[data-d="treat"]').onclick = () => take(day.pick, { treat: true, doubleWin: true });
+      return;
+    }
+
     const landedAmt = label(day.cands[day.landed].a);
     if (day.phase === "choose") {
       el.innerHTML = `${ribbon()}<p class="verdict">${day.colour === "red" ? "Red" : "Black"} came up on ${day.pocket}. Your bet. Now you pick.</p>
         <div class="pockets">${day.cands.map((c, k) =>
-          `<button data-k="${k}"><b>${c.a === 0 ? "Take a day off" : money(c.a)}</b>${k === day.landed ? '<span class="sub">where it landed</span>' : ""}</button>`).join("")}</div>`;
+          `<button data-k="${k}"><b>${c.a === 0 ? "Take a day off" : money(c.a)}</b>${chipNote(k, n)}${k === day.landed ? '<span class="sub">where it landed</span>' : ""}</button>`).join("")}</div>
+        <p class="hint" style="margin:10px 0 0">Bigger ones pay chips. Six chips buys a day off.</p>`;
     } else {
+      if (day.phase === "lost") {
+        el.innerHTML = `<p class="verdict miss">${day.colour === "green" ? "Green zero" : (day.colour === "red" ? "Red" : "Black") + " on " + day.pocket}. The double is gone.</p>
+          <div class="pockets"><button data-k="0"><b>Save ${money(day.cands[0].a)}</b></button></div>`;
+        el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => take(+b.dataset.k));
+        return;
+      }
       el.innerHTML = `${ribbon()}<p class="verdict${day.bet ? " miss" : ""}">${
           !day.bet ? "One amount left." :
           day.colour === "green" ? `Green zero. Nobody wins the colour.` :
@@ -275,7 +381,13 @@
         } The pocket pays ${landedAmt}.</p>
         <div class="pockets"><button data-k="${day.landed}"><b>${day.cands[day.landed].a === 0 ? "Take the day off" : "Save " + landedAmt}</b></button></div>`;
     }
-    el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => take(+b.dataset.k));
+    el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      const k = +b.dataset.k;
+      // Winning the colour earns the right to gamble it. Losing does not: the pocket decides
+      // and that is the end of the day.
+      if (day.phase === "choose" && day.cands[k].a > 0) { day.pick = k; day.phase = "gamble"; render(); }
+      else take(k);
+    });
   }
 
   function renderChips() {
