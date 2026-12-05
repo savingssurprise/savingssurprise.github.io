@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFB13C">
+<meta name="robots" content="noindex">
+<title>Chore Quest · SurpriseGames</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../core/app.css">
+<style>
+  /* Chore Quest runs its own palette: brighter than the savings games on purpose.
+     app.css paints every <button> at a specificity a plain class cannot beat, so
+     every control below answers its selectors in kind, in both themes. */
+  :root, :root[data-theme=light]{
+    --bg:#FFF8EE; --fg:#332111; --muted:#8A6438; --card:#fff; --line:#F2DFC4;
+    --amber:#FFB13C; --amber-deep:#B06100; --amber-tint:#FFEFD9;
+    --teal:#006F73; --teal-tint:#F2FBFB;
+  }
+  /* Dark mode, written out rather than patched: the cream palette inverts badly
+     if it is only dimmed. */
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme=light]){
+      --bg:#241A10; --fg:#FDF3E6; --muted:#C9A87C; --card:#302315; --line:#4A3726;
+      --amber:#FFB13C; --amber-deep:#FFC979; --amber-tint:#3D2C18;
+      --teal:#1AA0A5; --teal-tint:#1B3234;
+    }
+  }
+  :root[data-theme=dark]{
+    --bg:#241A10; --fg:#FDF3E6; --muted:#C9A87C; --card:#302315; --line:#4A3726;
+    --amber:#FFB13C; --amber-deep:#FFC979; --amber-tint:#3D2C18;
+    --teal:#1AA0A5; --teal-tint:#1B3234;
+  }
+
+  body{background:var(--bg);color:var(--fg)}
+  h1,h2{letter-spacing:-.01em}
+  .kick{font-size:12.5px;font-weight:700;color:var(--amber-deep);letter-spacing:.05em;margin:0}
+  .lead{font-size:13.5px;line-height:1.45;color:var(--muted);margin:5px 0 0}
+
+  /* Buttons. The amber fill always carries dark ink, in both themes: it is a
+     light colour and white on it fails contrast badly. */
+  button.go,:root[data-theme=dark] button.go,:root:not([data-theme=light]) button.go{
+    width:100%;min-height:54px;border-radius:13px;border:none;
+    background:var(--amber);color:#332111;font:800 17px/1 var(--font);cursor:pointer}
+  button.pick,:root[data-theme=dark] button.pick,:root:not([data-theme=light]) button.pick{
+    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:12px;
+    min-height:54px;font:800 14px/1.25 var(--font);cursor:pointer;flex:1 1 0}
+  button.pick[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#332111}
+  button.step,:root[data-theme=dark] button.step,:root:not([data-theme=light]) button.step{
+    width:48px;height:48px;flex:none;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--bg);color:var(--fg);font:800 22px/1 var(--font);cursor:pointer;padding:0}
+  button.chip,:root[data-theme=dark] button.chip,:root:not([data-theme=light]) button.chip{
+    background:var(--teal-tint);color:var(--teal);border:1.5px solid var(--teal);
+    border-radius:999px;padding:7px 11px;min-height:36px;font:700 12px/1 var(--font);cursor:pointer}
+
+  .howto{background:var(--amber);color:#332111;border-radius:15px;padding:14px 16px}
+  .howto h2{margin:0 0 7px;font:800 11.5px/1 var(--font);letter-spacing:.07em}
+  .howto p{margin:0;font-size:14.5px;line-height:1.5;font-weight:600}
+  .howto p+p{margin-top:8px;font-size:13.5px;font-weight:400;color:#5C3A08}
+
+  .stake{background:var(--card);border:2px solid var(--teal);border-radius:14px;padding:13px 15px}
+  .tealbox{background:var(--teal);color:#fff;border-radius:14px;padding:14px 16px}
+  .tealbox p{margin:0}
+  .tealbox .sub{margin-top:5px;font-size:13.5px;line-height:1.45;color:#CFECEC}
+  .tint{background:var(--amber-tint);border-radius:12px;padding:12px 14px}
+
+  /* ---- players ---- */
+  .players{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  .pl,:root[data-theme=dark] .pl,:root:not([data-theme=light]) .pl{
+    display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--fg);
+    border:2px solid var(--line);border-radius:999px;padding:8px 13px;min-height:44px;
+    box-sizing:border-box;font:700 14px/1 var(--font);cursor:pointer}
+  .pl .dot{width:11px;height:11px;border-radius:50%;background:var(--pc);flex:none}
+  .pl[aria-pressed=true]{border-color:var(--amber);background:var(--amber-tint)}
+
+  /* ---- the job list (grown-up setup) ---- */
+  .room{font:800 11.5px/1 var(--font);letter-spacing:.06em;color:var(--rc);margin:14px 0 6px}
+  .jrow{display:flex;align-items:center;gap:10px;background:var(--card);
+    border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;
+    box-sizing:border-box;margin-bottom:6px}
+  .jrow.off{background:var(--bg)}
+  .jrow .nm{flex:1;min-width:0;font:700 14px/1.3 var(--font)}
+  .jrow.off .nm,.jrow.off .val{opacity:.45}
+  .tick,:root[data-theme=dark] .tick,:root:not([data-theme=light]) .tick{
+    flex:none;width:32px;height:32px;border-radius:9px;border:2px solid var(--amber);
+    background:var(--amber);color:#332111;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0}
+  .jrow.off .tick{background:var(--card);border-color:var(--line);color:transparent}
+  .tick svg{width:18px;height:18px;stroke:currentColor;stroke-width:3.2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .val{flex:none;display:flex;align-items:center;gap:5px}
+  .val b{min-width:34px;display:flex;align-items:center;justify-content:center;gap:2px;
+    font:800 15px/1 var(--font);color:var(--amber-deep)}
+  .val button,:root[data-theme=dark] .val button,:root:not([data-theme=light]) .val button{
+    width:32px;height:32px;border-radius:8px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--fg);font:800 15px/1 var(--font);cursor:pointer;padding:0}
+
+  /* ---- the hand ---- */
+  .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+  .job,:root[data-theme=dark] .job,:root:not([data-theme=light]) .job{
+    position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
+    padding:11px;min-height:104px;width:100%;box-sizing:border-box;text-align:left;
+    font:650 13px/1.3 var(--font);cursor:pointer;
+    transition:transform .14s ease,border-color .2s ease}
+  .job:active{transform:scale(.97)}
+  /* No fixed height and no clamp: a long job name makes its row taller rather
+     than vanishing, and the grid stretches its neighbour to match. */
+  /* The badge is absolutely positioned top-right, so the name has to be told to
+     stop short of it: without this a two-word job runs straight under the star. */
+  .job .nm{word-break:break-word;hyphens:auto;font-weight:700;padding-right:38px}
+  .job .amt{position:absolute;top:9px;right:10px;display:flex;align-items:center;gap:2px;
+    font:800 15px/1 var(--font);color:var(--rc)}
+  .job .amt svg{width:13px;height:13px;fill:currentColor;stroke:none}
+  .job .who{margin-top:auto;font:700 11px/1.25 var(--font);color:var(--muted)}
+  /* These answer the same compound selectors as .job above. A plain .job.ok
+     loses to :root:not([data-theme=light]) .job and the card stays blank white,
+     which is how a finished job ended up looking identical to an untouched one. */
+  .job.claimed,:root[data-theme=dark] .job.claimed,:root:not([data-theme=light]) .job.claimed{
+    border-color:var(--amber);background:var(--amber-tint)}
+  .job.claimed .who{color:var(--amber-deep)}
+  .job.ok,:root[data-theme=dark] .job.ok,:root:not([data-theme=light]) .job.ok{
+    border-color:var(--rc);background:var(--amber-tint)}
+  .job.spent{opacity:.42}
+
+  /* ---- chests ---- */
+  .chests{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}
+  .chest,:root[data-theme=dark] .chest,:root:not([data-theme=light]) .chest{
+    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
+    padding:12px 4px;min-height:96px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:6px;font:800 13px/1.2 var(--font);cursor:pointer}
+  .chest svg{width:34px;height:34px;stroke:currentColor;stroke-width:1.6;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .chest.open{background:var(--amber);border-color:var(--amber);color:#332111}
+
+  .big{display:flex;align-items:baseline;gap:8px}
+  .big b{font:800 32px/1 var(--font);color:var(--amber-deep)}
+  .big span{font-size:14px;color:var(--muted)}
+  .barwrap{height:12px;border-radius:999px;background:var(--amber-tint);
+    border:1.5px solid var(--amber-deep);overflow:hidden;margin:6px 0 0}
+  .barwrap i{display:block;height:100%;background:var(--amber)}
+  .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font:700 12.5px/1 var(--font);color:var(--muted)}
+  .topline b{color:var(--fg);font-weight:800}
+  .spend{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--card);border:1.5px solid var(--line);border-radius:11px;
+    padding:12px 14px;width:100%;box-sizing:border-box;font:650 14.5px/1.3 var(--font);
+    color:var(--fg);cursor:pointer;margin-bottom:7px}
+  .spend em{font:800 13px/1 var(--font);color:var(--amber-deep);font-style:normal}
+  .spend[disabled]{opacity:.45;cursor:default}
+  main{padding-bottom:96px}
+
+  /* ---- the certificate, printed ---- */
+  #cert{display:none}
+  body.printing>main,body.printing>.bar{display:none}
+  body.printing #cert{display:block}
+  #cert .cert-in{box-sizing:border-box;border:4px solid #FFB13C;border-radius:10px;
+    padding:38px 42px;text-align:center;color:#332111;background:#fff;
+    font-family:var(--font);display:flex;flex-direction:column;align-items:center;min-height:95vh}
+  #cert .cert-k{margin:0;font:700 13px/1 var(--font);color:#B06100;letter-spacing:.14em}
+  #cert h1{margin:18px 0 0;font-size:44px;line-height:1.05}
+  #cert .cert-s{margin:8px 0 0;font-size:17px;color:#8A6438}
+  #cert .cert-rule{width:70px;height:3px;background:#FFB13C;border-radius:2px;margin:30px 0}
+  #cert .cert-n{margin:12px 0 0;font:800 34px/1.25 var(--font)}
+  #cert .cert-b{margin:18px 0 0;font-size:18px;line-height:1.6;max-width:400px}
+  #cert .cert-p{margin:30px 0 0;background:#FFEFD9;border-radius:12px;padding:18px 26px;width:100%;box-sizing:border-box}
+  #cert .cert-pz{margin:8px 0 0;font:800 22px/1.35 var(--font)}
+  #cert .cert-sig{display:flex;gap:40px;width:100%;margin-top:auto;padding-top:34px}
+  #cert .cert-sig div{flex:1}
+  #cert .cert-sig hr{border:none;border-top:1.5px solid #332111;margin:0}
+  #cert .cert-sig p{margin:7px 0 0;font-size:14px;color:#8A6438}
+  @media print{
+    @page{margin:14mm}
+    body{background:#fff}
+    main,.bar,dialog{display:none !important}
+    #cert{display:block !important}
+    #cert .cert-in{border-color:#FFB13C;min-height:0}
+  }
+
+  .star{fill:var(--amber);stroke:#332111;stroke-width:1.2;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<main id="app" class="wrap">
+  <p class="kick">SURPRISEGAMES</p>
+  <h1 id="title" style="margin:1px 0 0">Chore Quest</h1>
+  <div id="screen"></div>
+</main>
+<div class="bar" id="bar" hidden>
+  <button class="ghost" id="b-settings">Settings</button>
+  <button class="ghost" id="b-save">Save code</button>
+</div>
+<script src="../core/engine.js"></script>
+<script src="../core/app.js"></script>
+<script src="../core/fun.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

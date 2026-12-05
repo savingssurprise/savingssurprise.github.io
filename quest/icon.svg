@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Chore Quest">
+<rect width="64" height="64" rx="14" fill="#FFF8EE"/>
+<path d="M32 10.5l6.4 13 14.3 2-10.4 10.1 2.5 14.2L32 43.1l-12.8 6.7 2.5-14.2L11.3 25.5l14.3-2z" fill="#FFB13C" stroke="#332111" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M25.5 31.5l4.6 4.6 8.9-9.2" fill="none" stroke="#332111" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
