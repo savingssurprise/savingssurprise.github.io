@@ -238,7 +238,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
   <section id="main" class="hidden">
     <h1 id="goalTitle"></h1>
     <p class="sub" id="goalSub"></p>
-    <div id="nag" class="nag hidden"><span id="nagTxt">It's been a while since your last backup.</span> <button class="linkbtn" id="nagBtn" type="button">Download backup</button></div>
+    <div id="nag" class="nag hidden"><span id="nagTxt">It's been a while since you saved your code.</span> <button class="linkbtn" id="nagBtn" type="button">Download backup</button></div>
     <div class="main">
       <div class="bowlbox">
         <svg id="bowl" viewBox="0 0 520 470" role="button" tabindex="0" aria-label="Tap the fishbowl to open today's note"></svg>
@@ -763,10 +763,10 @@ function show(){
   else if (!today){ $("prompt").textContent = "Tap the bowl for today's surprise"; $("prompt2").textContent = waitTxt; }
   else { $("prompt").textContent = "That's today done!"; $("prompt2").textContent = waitTxt || ("Your next note is ready " + untilMidnight() + "."); }
   $("soundBtn").textContent = S.sound ? "Sound: on" : "Sound: off";
-  $("nagTxt").textContent = S.lastBackup ? "It's been a while since your last backup." : "You haven't downloaded a backup yet.";
+  $("nagTxt").textContent = S.lastBackup ? "It's been a while since you saved your code." : "You haven't saved your code yet.";
   // backup
   const lb = S.lastBackup;
-  $("lastBackup").innerHTML = lb ? `Last backup: <b>${fmtDate(lb, {day:"numeric",month:"long",year:"numeric"})}</b>.` : "You haven't downloaded a backup yet.";
+  $("lastBackup").innerHTML = lb ? `Last backup: <b>${fmtDate(lb, {day:"numeric",month:"long",year:"numeric"})}</b>.` : "You haven't saved your code yet.";
   const opened = S.draws.filter(d => !d.missed).length;
   $("nag").classList.toggle("hidden", !(opened >= 7 && (!lb || daysBetween(lb, todayISO()) >= 14)));
 }

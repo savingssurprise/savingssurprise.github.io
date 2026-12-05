@@ -859,8 +859,8 @@ function show(){
   else { R.textContent = "CLOSED TODAY"; P.textContent = "No pull today"; P2.textContent = (waitTxt ? waitTxt + " " : "") + "Your next pull is " + whenNext() + "."; }
   $("soundBtn").textContent = S.sound ? "Sound: on" : "Sound: off";
   const lb = S.lastBackup;
-  $("nagTxt").textContent = lb ? "It's been a while since your last backup." : "You haven't downloaded a backup yet.";
-  $("lastBackup").innerHTML = lb ? `Last backup: <b>${fmtDate(lb, {day:"numeric",month:"long",year:"numeric"})}</b>.` : "You haven't downloaded a backup yet.";
+  $("nagTxt").textContent = lb ? "It's been a while since you saved your code." : "You haven't saved your code yet.";
+  $("lastBackup").innerHTML = lb ? `Last backup: <b>${fmtDate(lb, {day:"numeric",month:"long",year:"numeric"})}</b>.` : "You haven't saved your code yet.";
   $("nag").classList.toggle("hidden", !(S.draws.filter(d => !d.missed).length >= 7 && (!lb || daysBetween(lb, todayISO()) >= 14)));
 }
 function renderHistory(){
