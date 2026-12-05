@@ -230,7 +230,7 @@ canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
       <p class="note">Most days you save this. Some days are double or triple, some are half, some are days off, and some are little games.</p>
       <button class="big-btn" id="startBtn" type="button">Fill my fishbowl</button>
     </div>
-    <div class="note" role="note" style="border:2px dashed currentColor;border-radius:10px;padding:10px 12px;margin:14px 0 10px"><b>Good to know:</b> plays on a phone, a tablet or a computer, in any modern browser. Your progress is saved on this device, in this browser. Clearing your browsing data or cookies wipes it, so press <b>Download backup</b> now and then and keep the file somewhere safe.</div>
+    <div class="note" role="note" style="border:2px dashed currentColor;border-radius:10px;padding:10px 12px;margin:14px 0 10px"><b>Good to know:</b> plays on a phone, a tablet or a computer, in any modern browser. Your progress is saved on this device, in this browser. Clearing your browsing data or cookies wipes it, so open <b>Save code</b> now and then and keep your code somewhere safe.</div>
     <p class="note" style="margin-top:14px">Started before and have a backup file? <button class="linkbtn" id="setupRestore" type="button">Restore a backup</button></p>
   </section>
 
@@ -1120,7 +1120,7 @@ S = load();
 if (S){ S.extras = S.extras || []; }
 if (!storageOK){
   const w = $("warn"); w.classList.remove("hidden");
-  w.textContent = "This browser won't remember your progress. Please open this file in Chrome, Edge or Firefox. If you can't, use Download backup after each note.";
+  w.textContent = "This browser won't remember your progress. Please open this file in Chrome, Edge or Firefox. If you can't, use Save code after each note.";
 }
 ["gTarget","gEnd"].forEach(id => $(id).addEventListener("input", () => refreshPlan(true)));
 $("gUsual").addEventListener("input", () => { usualTouched = true; refreshPlan(false); });
@@ -1221,6 +1221,115 @@ input[type=date]::-webkit-inner-spin-button{display:none}
 if ("serviceWorker" in navigator) addEventListener("load", () => {
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 });
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function enc(o){ return "SS1-" + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, ""); }
+  function dec(c){
+    var s = String(c).trim().replace(/\s+/g, "");
+    if (s.indexOf("SS1-") !== 0) throw new Error("not a code");
+    s = s.slice(4);
+    while (s.length % 4) s += "=";
+    return JSON.parse(decodeURIComponent(escape(atob(s))));
+  }
+  var dlg = document.createElement("dialog");
+  dlg.id = "ssCode";
+  dlg.innerHTML =
+    '<div class="in" style="padding:18px;max-width:420px">' +
+      '<h2 style="margin-top:0">Your save code</h2>' +
+      '<p>This code holds all your progress. Copy it into your notes, or email it to yourself. ' +
+      'Paste it back any time to carry on, on this device or a new one.</p>' +
+      '<textarea id="ssCodeOut" readonly rows="4" aria-label="Your save code" ' +
+        'style="width:100%;font:600 13px/1.35 monospace;word-break:break-all"></textarea>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">' +
+        '<button id="ssCopy" type="button">Copy code</button>' +
+        '<a id="ssMail" href="#" style="align-self:center;font-weight:700">Email it to me</a>' +
+      '</div>' +
+      '<button id="ssFile" type="button" style="width:100%">Download as a file instead</button>' +
+      '<h2>Carry on from a code</h2>' +
+      '<textarea id="ssPaste" rows="3" placeholder="Paste a save code here" aria-label="Paste a save code" ' +
+        'style="width:100%;font:600 13px/1.35 monospace"></textarea>' +
+      '<p id="ssErr" hidden style="color:#B3261E;font-weight:700;margin:8px 0 0"></p>' +
+      '<p id="ssOk" hidden style="font-weight:700;margin:8px 0 0"></p>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button id="ssRestore" type="button">Carry on</button>' +
+        '<button id="ssShut" type="button">Close</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(dlg);
+
+  function note(id, msg){
+    ["ssErr","ssOk"].forEach(function(x){ $(x).hidden = true; });
+    if (!msg) return;
+    $(id).textContent = msg; $(id).hidden = false;
+  }
+  function openDlg(){
+    var code = "";
+    try { if (typeof S !== "undefined" && S) code = enc(S); } catch (e){}
+    $("ssCodeOut").value = code;
+    $("ssCodeOut").placeholder = code ? "" : "Nothing saved yet - start a goal first.";
+    var title = (document.title || "Savings game");
+    $("ssMail").href = "mailto:?subject=" + encodeURIComponent(title + " save code") +
+      "&body=" + encodeURIComponent("My " + title + " save code. Paste it into the game to carry on:\n\n" + code);
+    $("ssPaste").value = "";
+    note(null, null);
+    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+  $("ssShut").onclick = function(){ dlg.close(); };
+  $("ssCopy").onclick = function(){
+    var t = $("ssCodeOut");
+    if (!t.value) return note("ssErr", "There is nothing to copy yet.");
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t.value).then(function(){ note("ssOk", "Copied. Paste it somewhere safe."); },
+        function(){ t.focus(); t.select(); note("ssOk", "Selected - press copy on your keyboard."); });
+    } else { t.focus(); t.select(); note("ssOk", "Selected - press copy on your keyboard."); }
+  };
+  $("ssFile").onclick = function(){
+    if (typeof dlBackup === "function"){ dlBackup(); return; }
+    var blob = new Blob([$("ssCodeOut").value], { type: "text/plain" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "surprisegames-save-code.txt";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $("ssRestore").onclick = function(){
+    var raw = $("ssPaste").value;
+    if (!raw.trim()) return note("ssErr", "Paste your save code into the box first.");
+    var o;
+    try { o = dec(raw); }
+    catch (e){ return note("ssErr", "That is not a save code. It starts with SS1- and has no spaces in it."); }
+    try { if (typeof validState === "function" && !validState(o)) throw new Error("bad"); }
+    catch (e){ return note("ssErr", "That code is from a different game, or it got cut short when it was copied."); }
+    try {
+      o.extras = o.extras || [];
+      S = o;
+      if (typeof save === "function") save();
+      dlg.close();
+      if (typeof show === "function") show();
+      if (typeof checkBottles === "function") checkBottles();
+    } catch (e){ return note("ssErr", "Something went wrong putting that code back. Nothing was changed."); }
+  };
+
+  /* Any button that used to download a file now opens the code dialog. The buyer-facing
+     wording changes with it, so nothing promises a file any more. */
+  function rewire(){
+    var all = document.querySelectorAll("button, a");
+    for (var i = 0; i < all.length; i++){
+      var el = all[i], t = (el.textContent || "").trim().toLowerCase();
+      if (el.id === "ssCopy" || el.id === "ssFile" || el.id === "ssRestore" || el.id === "ssShut") continue;
+      if (t === "download backup" || t === "restore a backup" || t === "restore your backup code"){
+        if (el.tagName === "A") el.setAttribute("href", "#");
+        el.textContent = (t === "download backup") ? "Save code" : "Carry on from a code";
+        el.onclick = function(e){ if (e && e.preventDefault) e.preventDefault(); openDlg(); return false; };
+      }
+    }
+  }
+  rewire();
+  new MutationObserver(rewire).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
