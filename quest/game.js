@@ -13,13 +13,11 @@
   const TITLE = "Chore Quest";
 
   // ---------- the catalogue the grown-up starts from ----------
+  /* Each room's colour is a theme variable, not a hex: the light and dark values
+     differ, and a hex baked in here was unreadable on a dark phone. */
   const ROOMS = {
-    kitchen:  { name: "KITCHEN",     c: "#00807F", dc: "#3FC7C6" },
-    bed:      { name: "BEDROOM",     c: "#6B35C4", dc: "#B18BEE" },
-    living:   { name: "LIVING ROOM", c: "#19843F", dc: "#5FC684" },
-    bath:     { name: "BATHROOM",    c: "#1C6FB8", dc: "#74B4E8" },
-    out:      { name: "OUTSIDE",     c: "#B06100", dc: "#F0A94A" },
-    pet:      { name: "PETS",        c: "#CC3A2E", dc: "#F08478" }
+    kitchen: "KITCHEN", bed: "BEDROOM", living: "LIVING ROOM",
+    bath: "BATHROOM", out: "OUTSIDE", pet: "PETS"
   };
   const CATALOGUE = [
     ["lay",     "Lay the table",         "kitchen", 2],
@@ -71,7 +69,7 @@
   const save = () => A.store.set(KEY, st);
   const saveMeta = () => A.store.set(KEY + ".meta", meta);
   const job = id => st.deck.find(j => j.id === id);
-  const roomC = r => ROOMS[r] ? ROOMS[r].c : "#B06100";
+  const roomC = r => "var(--rc-" + (ROOMS[r] ? r : "out") + ")";
 
   function det(i) {
     if (!st.detail[i]) st.detail[i] = { claims: [], hand: null, chest: null, head: false };
@@ -152,8 +150,13 @@
 
   const hasChest = i => i === 0 || E.rng(st.seed + ":chest:" + i)() < 0.35;
   /* Day one pays whatever the player picks: every chest holds something. After
-     that one is empty, and no two chests ever hold the same amount. */
-  const chestVals = i => E.shuffle(i === 0 ? [4, 3, 2] : [3, 1, 0], E.rng(st.seed + ":cv:" + i));
+     that one is empty, and no two chests ever hold the same amount.
+     Everyone playing gets their own pick - watching a sibling open the only
+     chest is not a turn, it is a spectator sport. */
+  const chestVals = (i, pid) => E.shuffle(i === 0 ? [4, 3, 2] : [3, 1, 0],
+                                          E.rng(st.seed + ":cv:" + i + ":" + pid));
+  const chestsOf = i => { const d = det(i); if (!d.chests) d.chests = {}; return d.chests; };
+  const chestTurn = i => st.players.find(pl => chestsOf(i)[pl.id] == null) || null;
 
   // ---------- the day ----------
   function headStart(i) {
@@ -202,15 +205,51 @@
     save();
   }
 
+  function whoDid(i) {
+    const byP = {};
+    det(i).claims.filter(c => c.ok).forEach(c => {
+      const nm = (st.players.find(pl => pl.id === c.by) || {}).name || "Someone";
+      (byP[nm] = byP[nm] || []).push(job(c.job) ? job(c.job).name.toLowerCase() : "a job");
+    });
+    // The job names are imperatives ("Make your bed"), so "Ada did make your bed"
+    // reads badly. A name and a list reads as what it is.
+    const bits = Object.keys(byP).map(nm => nm + ": " + byP[nm].join(", "));
+    return bits.length === 0 ? "" : bits.length === 1 ? bits[0]
+      : bits.slice(0, -1).join(", ") + " and " + bits[bits.length - 1];
+  }
+
+  /* A day that just ends on the same screen it started on does not feel finished.
+     When the last card lands, say so, say what it was worth, and say what
+     tomorrow asks for - then the day is closed and nobody is left hunting for a
+     button that does not exist. */
+  function closed(i, was) {
+    render();
+    const d = det(i);
+    if (was || !d.closed || d.cele) return;
+    d.cele = true; save();
+    const left = st.goal - E.savedSoFar(st);
+    const next = E.remainingPlan(st).byDay[i + 1];
+    F.celebrate({
+      kicker: "Day " + (i + 1) + " of " + st.mults.length,
+      title: plural(st.log[i], "star") + " banked.",
+      body: (whoDid(i) ? whoDid(i) + ". " : "") + (left <= 0
+        ? "That is the whole goal." + (st.prize ? " " + st.prize + " is owed, in full." : "")
+        : plural(left, "star") + " to go" + (next ? ", and tomorrow asks for " + next + "." : ".")),
+      button: left <= 0 ? "We did it" : "Nice one"
+    });
+  }
+
   function claim(i, id) {
     const d = det(i);
     if (d.closed || d.claims.some(c => c.job === id)) return;
+    const was = !!d.closed;
     d.claims.push({ job: id, by: st.who, ok: st.approve === "kids" });
-    settle(i); render();
+    settle(i); closed(i, was);
   }
   function confirmAll(i) {
+    const was = !!det(i).closed;
     det(i).claims.forEach(c => { c.ok = true; });
-    settle(i); render();
+    settle(i); closed(i, was);
   }
 
   function spendSwap(i) {
@@ -282,8 +321,8 @@
       <h2 style="margin:16px 0 0;font-size:15.5px">Who's playing?</h2>
       <div class="players">
         ${d.players.map((x, k) => `<span class="pl" style="--pc:${x.colour}"><span class="dot"></span>
-          <input data-pname="${k}" value="${esc(x.name)}" placeholder="Name"
-            style="width:88px;min-height:0;padding:2px 4px;border:none;background:transparent;color:var(--fg);font:700 14px/1 var(--font)"></span>`).join("")}
+          <input data-pname="${k}" value="${esc(x.name)}" placeholder="Name" autocomplete="off"
+            style="width:96px;min-height:0;padding:2px 4px;border:none;background:transparent;color:var(--fg);font:700 16px/1 var(--font)"></span>`).join("")}
         ${d.players.length < 4 ? `<button class="pl" data-addp="1" style="border-style:dashed;border-color:var(--amber);color:var(--amber-deep)">+ Add</button>` : ""}
       </div>
       <h2 style="margin:16px 0 0;font-size:15.5px">Who says a job is done?</h2>
@@ -321,10 +360,8 @@
       <p class="lead" style="margin:2px 0 10px">This sets how much the game asks for on an ordinary day. You can change it later, mid-run.</p>
       ${PACES.map(x => {
         const on = d.pace === x.id;
-        return `<button class="spend" data-pace="${x.id}" aria-pressed="${on}"
-          style="min-height:62px;border-width:2px;${on ? "border-color:var(--amber);background:var(--amber-tint)" : ""}">
-          <span style="flex:none;width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-            font:800 17px/1 var(--font);background:${on ? "var(--amber)" : "var(--bg)"};color:#332111">${x.avg}</span>
+        return `<button class="spend" data-pace="${x.id}" aria-pressed="${on}" style="min-height:62px">
+          <span class="pb">${x.avg}</span>
           <span style="flex:1;text-align:left;margin-left:12px">
             <b style="display:block;font:800 15px/1.25 var(--font)">${x.label}</b>
             <span style="display:block;font:600 12.5px/1.35 var(--font);color:var(--muted);margin-top:2px">${x.sub}</span>
@@ -349,7 +386,7 @@
     Object.keys(ROOMS).forEach(rk => {
       const jobs = CATALOGUE.filter(j => j.room === rk);
       if (!jobs.length) return;
-      rows += `<p class="room" style="--rc:${ROOMS[rk].c}">${ROOMS[rk].name}</p>`;
+      rows += `<p class="room" style="--rc:${roomC(rk)}">${ROOMS[rk]}</p>`;
       rows += jobs.map(j => {
         const on = d.on.indexOf(j.id) > -1;
         return `<div class="jrow${on ? "" : " off"}">
@@ -426,24 +463,31 @@
     h += `<h2 style="margin:14px 0 0;font-size:19px">${v[0]}</h2><p class="lead">${v[1]}</p>`;
 
     if (d.headAmt) h += `<div class="row" style="align-items:center;gap:11px;background:var(--amber);
-      border-radius:14px;padding:12px 14px;margin-top:12px;color:#332111">
+      border-radius:14px;padding:12px 14px;margin-top:12px;color:var(--amber-ink)">
       <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="flex:none"><path class="star"
-        style="fill:#FFF8EE" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
+        style="fill:#fff;stroke:#332111;stroke-width:1.3" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>
       <span><b style="display:block;font:800 16px/1.2 var(--font)">Head start: ${plural(d.headAmt, "star")}</b>
       <span style="display:block;font-size:12.5px;color:#5C3A08;margin-top:2px">Banked. Today's jobs got lighter.</span></span></div>`;
 
     if (!done) h += `<div class="big" style="margin-top:14px"><b>${left}</b>
       <span>${left === 1 ? "star" : "stars"} to claim today</span></div>`;
 
-    if (hasChest(i) && d.chest === null && !done) {
-      h += `<h2 style="margin:14px 0 0;font-size:16px">Pick a chest</h2>
-        <p class="lead" style="margin:2px 0 0">Chips are treats, not stars. ${i === 0
-          ? "Today every chest pays something." : "One of them is empty."}</p>
-        <div class="chests">${[0, 1, 2].map(k =>
-          `<button class="chest" data-chest="${k}">${CHEST}<span>Chest ${k + 1}</span></button>`).join("")}</div>`;
-    } else if (d.chest !== null) {
-      h += `<div class="tint" style="margin-top:12px"><p style="margin:0;font-size:13.5px">
-        Chest ${d.chest + 1}: <b>${d.chestWon === 0 ? "empty" : plural(d.chestWon, "chip")}</b>.</p></div>`;
+    if (hasChest(i)) {
+      const turn = chestTurn(i), picked = chestsOf(i);
+      if (turn) {
+        h += `<h2 style="margin:14px 0 0;font-size:16px">${esc(turn.name)}, pick a chest</h2>
+          <p class="lead" style="margin:2px 0 0">Chips are treats, not stars. ${i === 0
+            ? "Today every chest pays something." : "One of them is empty."}${
+            st.players.length > 1 ? " Everyone gets a pick." : ""}</p>
+          <div class="chests">${[0, 1, 2].map(k =>
+            `<button class="chest" data-chest="${k}">${CHEST}<span>Chest ${k + 1}</span></button>`).join("")}</div>`;
+      }
+      const taken = st.players.filter(pl => picked[pl.id] != null);
+      if (taken.length) {
+        h += `<div class="who-did">${taken.map(pl => `<span>
+          <span style="width:10px;height:10px;border-radius:50%;background:${pl.colour};flex:none"></span>
+          ${esc(pl.name)}: ${picked[pl.id].won === 0 ? "empty" : plural(picked[pl.id].won, "chip")}</span>`).join("")}</div>`;
+      }
     }
 
     if (st.players.length > 1 && !done) {
@@ -471,20 +515,52 @@
       <button data-confirm="1" style="min-height:42px;padding:10px 15px;border-radius:9px;background:var(--amber);
         color:#332111;border:none;font:800 13.5px/1 var(--font)">Confirm</button></div>`;
 
-    if (done) h += `<div class="tealbox" style="margin-top:12px">
-      <p style="font:800 19px/1.3 var(--font)">${plural(st.log[i], "star")} banked.</p>
-      <p class="sub">${det(i).clamped != null
-        ? "You only needed " + plural(st.log[i], "star") + " to finish — the rest was a gift. "
-        : (det(i).exact ? "Landed on the number exactly, so that's a chip too. " : "")}${
-        saved >= st.goal ? "That's the lot." : plural(st.goal - saved, "star") + " to go."}</p></div>`;
+    if (done) {
+      const next = E.remainingPlan(st).byDay[i + 1];
+      h += `<div class="tealbox" style="margin-top:12px">
+        <p style="font:800 19px/1.3 var(--font)">${plural(st.log[i], "star")} banked.</p>
+        <p class="sub">${whoDid(i) ? esc(whoDid(i)) + ". " : ""}${det(i).clamped != null
+          ? "You only needed " + plural(st.log[i], "star") + " to finish — the rest was a gift. "
+          : (det(i).exact ? "Landed on the number exactly, so that's a chip too. " : "")}${
+          saved >= st.goal ? "That's the lot." : plural(st.goal - saved, "star") + " to go."}</p>
+        ${next ? `<p class="sub"><b style="color:#fff">Tomorrow:</b> ${plural(next, "star")}.</p>` : ""}
+      </div>
+      <p class="lead" style="margin:10px 0 0">Nothing else to do today. Come back tomorrow and the
+      next four cards are dealt.</p>`;
+    }
 
     h += `<h2 style="margin:16px 0 0;font-size:15px">${plural(st.chips, "chip")} to spend</h2>
       <p class="lead" style="margin:2px 0 8px">Chips never turn into stars, and never move the prize further away.</p>
       <button class="spend" data-swap="1"${st.chips < 1 || done ? " disabled" : ""}>
         <span>Swap one card</span><em>1 chip</em></button>
       <button class="spend" data-off="1"${st.chips < 4 ? " disabled" : ""}>
-        <span>A day off tomorrow</span><em>4 chips</em></button>`;
+        <span>A day off tomorrow</span><em>4 chips</em></button>
+      <button class="spend" data-history="1" style="margin-top:6px">
+        <span>See the whole run</span><em>${i + 1} of ${st.mults.length}</em></button>`;
     return h;
+  }
+
+  function history() {
+    const today = dayIdx();
+    let rows = "";
+    for (let k = 0; k <= lastIdx(); k++) {
+      const d = st.detail[k], date = A.niceDate(E.addDays(st.start, k));
+      let right, tone = "var(--muted)";
+      if (d && d.off) right = "day off";
+      else if (k in st.log && st.log[k] > 0) { right = plural(st.log[k], "star"); tone = "var(--fg)"; }
+      else if (k < today) right = "nothing";
+      else if (k === today) right = "today";
+      else right = "—";
+      rows += `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;
+        border-bottom:1px solid var(--line)">
+        <span style="flex:none;width:28px;font:800 12px/1 var(--font);color:var(--muted)">${k + 1}</span>
+        <span style="flex:1;min-width:0;font:600 13px/1.3 var(--font)">${date}${
+          d && d.claims && d.claims.length ? `<span style="display:block;font:500 11.5px/1.3 var(--font);
+            color:var(--muted)">${esc(whoDid(k))}</span>` : ""}</span>
+        <span style="flex:none;font:800 13px/1 var(--font);color:${tone}">${right}</span></div>`;
+    }
+    F.sheet("The whole run", `<p class="lead" style="margin:0 0 10px">
+      ${E.savedSoFar(st)} of ${st.goal} stars${st.prize ? ", playing for " + esc(st.prize) : ""}.</p>${rows}`);
   }
 
   // ---------- the end ----------
@@ -643,23 +719,27 @@
       st = createGame(draft); draft = null; save();
       meta.started = E.todayISO(); saveMeta();
       window.scrollTo(0, 0); render();
-      return F.celebrate({ kicker: "You're off", title: "The quest is on.",
-        body: st.prize ? "Playing for " + st.prize + ". Day one is waiting." : "Day one is waiting." });
+      return F.celebrate({ kicker: "Agreed", title: "The quest begins.",
+        body: (st.prize ? "You are playing for " + st.prize + ". " : "")
+              + "Day one is waiting, and it starts you off with some stars for free." ,
+        button: "Let's go" });
     }
 
     // the day
     if ((n = hit("data-chest")))   {
-      const i = dayIdx(), d = det(i);
-      if (d.chest !== null) return;
-      const k = +n.dataset.chest, won = chestVals(i)[k];
-      d.chest = k; d.chestWon = won; st.chips += won; save(); render();
-      return A.toast(won === 0 ? "Empty. Tomorrow then." : "Chest " + (k + 1) + ": " + plural(won, "chip") + ".");
+      const i = dayIdx(), turn = chestTurn(i);
+      if (!turn) return;
+      const k = +n.dataset.chest, won = chestVals(i, turn.id)[k];
+      chestsOf(i)[turn.id] = { k, won };
+      st.chips += won; save(); render();
+      return A.toast(turn.name + ": " + (won === 0 ? "empty, tomorrow then." : plural(won, "chip") + "."));
     }
     if ((n = hit("data-who")))     { st.who = n.dataset.who; save(); return render(); }
     if ((n = hit("data-job")))     { return claim(dayIdx(), n.dataset.job); }
     if ((n = hit("data-confirm"))) { return confirmAll(dayIdx()); }
     if ((n = hit("data-swap")))    { return spendSwap(dayIdx()); }
     if ((n = hit("data-off")))     { return spendDayOff(dayIdx()); }
+    if ((n = hit("data-history"))) { return history(); }
     if ((n = hit("data-cert")))    { return certificate(); }
     if ((n = hit("data-again")))   { return settings(); }
   }
@@ -694,7 +774,6 @@
   $("#screen").addEventListener("input", onInput);
   $("#screen").addEventListener("focusout", onBlur);
   $("#b-settings").onclick = settings;
-  $("#b-save").onclick = openSave;
   A.registerSW("./sw.js");
   render();
 })();

@@ -10,146 +10,156 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../core/app.css">
 <style>
-  /* Chore Quest runs its own palette: brighter than the savings games on purpose.
-     app.css paints every <button> at a specificity a plain class cannot beat, so
-     every control below answers its selectors in kind, in both themes. */
+  /* EVERY rule here is anchored on #q, the body's id.
+     app.css paints buttons through selectors like
+     `:root:not([data-theme=light]) button`, which is (0,3,1) and beats any
+     class or class+attribute rule. Three separate bugs came from that: the
+     selected answer never highlighted, a day-off price sat dark-on-dark, and in
+     dark mode whole controls were repainted in the savings games' teal. An id
+     is (1,0,0), so it wins everywhere, including inside dialogs, and state
+     rules then beat their own base rule the ordinary way. */
   :root, :root[data-theme=light]{
-    --bg:#FFF8EE; --fg:#332111; --muted:#8A6438; --card:#fff; --line:#F2DFC4;
-    --amber:#FFB13C; --amber-deep:#B06100; --amber-tint:#FFEFD9;
-    --teal:#006F73; --teal-tint:#F2FBFB;
+    --bg:#FFF8EE; --fg:#332111; --muted:#7A5733; --card:#fff; --line:#F2DFC4;
+    --amber:#FFB13C; --amber-ink:#332111; --amber-deep:#8F4E00; --amber-tint:#FFEFD9;
+    --teal:#006F73; --teal-tint:#F2FBFB; --teal-box:#006F73; --teal-sub:#E4F6F6;
+    --rc-kitchen:#00706F; --rc-bed:#5E2EB0; --rc-living:#15703A;
+    --rc-bath:#175F9E; --rc-out:#995400; --rc-pet:#B32F26;
   }
-  /* Dark mode, written out rather than patched: the cream palette inverts badly
-     if it is only dimmed. */
-  @media (prefers-color-scheme:dark){
-    :root:not([data-theme=light]){
-      --bg:#241A10; --fg:#FDF3E6; --muted:#C9A87C; --card:#302315; --line:#4A3726;
-      --amber:#FFB13C; --amber-deep:#FFC979; --amber-tint:#3D2C18;
-      --teal:#1AA0A5; --teal-tint:#1B3234;
-    }
-  }
+  /* Dark is written out rather than dimmed: a cream palette inverts badly. */
+  @media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
+    --bg:#241A10; --fg:#FDF3E6; --muted:#C9A87C; --card:#302315; --line:#4A3726;
+    --amber:#FFB13C; --amber-ink:#332111; --amber-deep:#FFC979; --amber-tint:#3D2C18;
+    --teal:#4FD4D2; --teal-tint:#14312F; --teal-box:#0E5255; --teal-sub:#CFEDEE;
+    --rc-kitchen:#4FD4D2; --rc-bed:#C4A5F5; --rc-living:#6FD494;
+    --rc-bath:#8CC6F5; --rc-out:#F2B35C; --rc-pet:#FF9183;
+  }}
   :root[data-theme=dark]{
     --bg:#241A10; --fg:#FDF3E6; --muted:#C9A87C; --card:#302315; --line:#4A3726;
-    --amber:#FFB13C; --amber-deep:#FFC979; --amber-tint:#3D2C18;
-    --teal:#1AA0A5; --teal-tint:#1B3234;
+    --amber:#FFB13C; --amber-ink:#332111; --amber-deep:#FFC979; --amber-tint:#3D2C18;
+    --teal:#4FD4D2; --teal-tint:#14312F; --teal-box:#0E5255; --teal-sub:#CFEDEE;
+    --rc-kitchen:#4FD4D2; --rc-bed:#C4A5F5; --rc-living:#6FD494;
+    --rc-bath:#8CC6F5; --rc-out:#F2B35C; --rc-pet:#FF9183;
   }
 
+  /* iOS Safari zooms the whole page in when a field smaller than 16px takes
+     focus, and the zoom STAYS after you leave it. A 14px name box on the first
+     screen is why every screen after it needed pinching back to fit. Nothing
+     typeable here may go below 16px, and the test asserts it. */
+  #q input,#q select,#q textarea{font-size:16px}
+  html{-webkit-text-size-adjust:100%}
+  /* A long prize typed in one word cannot be allowed to widen the page. */
+  #q{overflow-wrap:break-word}
+  #q *{max-width:100%}
   body{background:var(--bg);color:var(--fg)}
-  h1,h2{letter-spacing:-.01em}
-  .kick{font-size:12.5px;font-weight:700;color:var(--amber-deep);letter-spacing:.05em;margin:0}
-  .lead{font-size:13.5px;line-height:1.45;color:var(--muted);margin:5px 0 0}
+  #q h1,#q h2{letter-spacing:-.01em}
+  #q .kick{font-size:12.5px;font-weight:700;color:var(--amber-deep);letter-spacing:.05em;margin:0}
+  #q .lead{font-size:13.5px;line-height:1.45;color:var(--muted);margin:5px 0 0}
 
-  /* Buttons. The amber fill always carries dark ink, in both themes: it is a
-     light colour and white on it fails contrast badly. */
-  button.go,:root[data-theme=dark] button.go,:root:not([data-theme=light]) button.go{
-    width:100%;min-height:54px;border-radius:13px;border:none;
-    background:var(--amber);color:#332111;font:800 17px/1 var(--font);cursor:pointer}
-  button.pick,:root[data-theme=dark] button.pick,:root:not([data-theme=light]) button.pick{
-    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:12px;
-    min-height:54px;font:800 14px/1.25 var(--font);cursor:pointer;flex:1 1 0}
-  button.pick[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#332111}
-  button.step,:root[data-theme=dark] button.step,:root:not([data-theme=light]) button.step{
-    width:48px;height:48px;flex:none;border-radius:12px;border:1.5px solid var(--line);
-    background:var(--bg);color:var(--fg);font:800 22px/1 var(--font);cursor:pointer;padding:0}
-  button.chip,:root[data-theme=dark] button.chip,:root:not([data-theme=light]) button.chip{
-    background:var(--teal-tint);color:var(--teal);border:1.5px solid var(--teal);
-    border-radius:999px;padding:7px 11px;min-height:36px;font:700 12px/1 var(--font);cursor:pointer}
+  /* Buttons. Amber is a light colour in BOTH themes, so anything sitting on it
+     keeps the dark ink; anything on card or page colour follows the theme. */
+  #q button.go{width:100%;min-height:54px;border-radius:13px;border:none;
+    background:var(--amber);color:var(--amber-ink);font:800 17px/1 var(--font);cursor:pointer}
+  #q button.pick{background:var(--card);color:var(--fg);border:2px solid var(--line);
+    border-radius:12px;min-height:54px;font:800 14px/1.25 var(--font);cursor:pointer;flex:1 1 0}
+  #q button.pick[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+  #q button.step{width:48px;height:48px;flex:none;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--fg);font:800 22px/1 var(--font);cursor:pointer;padding:0;min-width:0}
+  #q button.chip{background:var(--teal-tint);color:var(--teal);border:1.5px solid var(--teal);
+    border-radius:999px;padding:7px 11px;min-height:36px;min-width:0;font:700 12px/1 var(--font);cursor:pointer}
 
-  .howto{background:var(--amber);color:#332111;border-radius:15px;padding:14px 16px}
-  .howto h2{margin:0 0 7px;font:800 11.5px/1 var(--font);letter-spacing:.07em}
-  .howto p{margin:0;font-size:14.5px;line-height:1.5;font-weight:600}
-  .howto p+p{margin-top:8px;font-size:13.5px;font-weight:400;color:#5C3A08}
+  #q .howto{background:var(--amber);color:var(--amber-ink);border-radius:15px;padding:14px 16px}
+  #q .howto h2{margin:0 0 7px;font:800 11.5px/1 var(--font);letter-spacing:.07em}
+  #q .howto p{margin:0;font-size:14.5px;line-height:1.5;font-weight:600}
+  #q .howto p+p{margin-top:8px;font-size:13.5px;font-weight:400;color:#5C3A08}
+  #q .stake{background:var(--card);border:2px solid var(--teal);border-radius:14px;padding:13px 15px}
+  #q .stake input{width:100%}
+  #q .tealbox{background:var(--teal-box);color:#fff;border-radius:14px;padding:14px 16px}
+  #q .tealbox p{margin:0}
+  #q .tealbox .sub{margin-top:5px;font-size:13.5px;line-height:1.45;color:var(--teal-sub)}
+  #q .tint{background:var(--amber-tint);border-radius:12px;padding:12px 14px}
 
-  .stake{background:var(--card);border:2px solid var(--teal);border-radius:14px;padding:13px 15px}
-  .tealbox{background:var(--teal);color:#fff;border-radius:14px;padding:14px 16px}
-  .tealbox p{margin:0}
-  .tealbox .sub{margin-top:5px;font-size:13.5px;line-height:1.45;color:#CFECEC}
-  .tint{background:var(--amber-tint);border-radius:12px;padding:12px 14px}
-
-  /* ---- players ---- */
-  .players{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-  .pl,:root[data-theme=dark] .pl,:root:not([data-theme=light]) .pl{
-    display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--fg);
-    border:2px solid var(--line);border-radius:999px;padding:8px 13px;min-height:44px;
+  #q .players{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+  #q .pl{display:inline-flex;align-items:center;gap:7px;background:var(--card);color:var(--fg);
+    border:2px solid var(--line);border-radius:999px;padding:8px 13px;min-height:44px;min-width:0;
     box-sizing:border-box;font:700 14px/1 var(--font);cursor:pointer}
-  .pl .dot{width:11px;height:11px;border-radius:50%;background:var(--pc);flex:none}
-  .pl[aria-pressed=true]{border-color:var(--amber);background:var(--amber-tint)}
+  #q .pl .dot{width:11px;height:11px;border-radius:50%;background:var(--pc);flex:none}
+  #q .pl[aria-pressed=true]{border-color:var(--amber);background:var(--amber-tint)}
 
-  /* ---- the job list (grown-up setup) ---- */
-  .room{font:800 11.5px/1 var(--font);letter-spacing:.06em;color:var(--rc);margin:14px 0 6px}
-  .jrow{display:flex;align-items:center;gap:10px;background:var(--card);
-    border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;min-height:56px;
+  /* ---- the grown-up's job list ---- */
+  #q .room{font:800 11.5px/1 var(--font);letter-spacing:.06em;color:var(--rc);margin:14px 0 6px}
+  #q .jrow{display:flex;align-items:center;gap:9px;background:var(--card);
+    border:1.5px solid var(--line);border-radius:12px;padding:8px 9px;min-height:56px;
     box-sizing:border-box;margin-bottom:6px}
-  .jrow.off{background:var(--bg)}
-  .jrow .nm{flex:1;min-width:0;font:700 14px/1.3 var(--font)}
-  .jrow.off .nm,.jrow.off .val{opacity:.45}
-  .tick,:root[data-theme=dark] .tick,:root:not([data-theme=light]) .tick{
-    flex:none;width:32px;height:32px;border-radius:9px;border:2px solid var(--amber);
-    background:var(--amber);color:#332111;display:flex;align-items:center;justify-content:center;
-    cursor:pointer;padding:0}
-  .jrow.off .tick{background:var(--card);border-color:var(--line);color:transparent}
-  .tick svg{width:18px;height:18px;stroke:currentColor;stroke-width:3.2;fill:none;
+  #q .jrow.off{background:transparent}
+  #q .jrow .nm{flex:1;min-width:0;font:700 14px/1.3 var(--font)}
+  #q .jrow.off .nm,#q .jrow.off .val{opacity:.5}
+  #q .tick{flex:none;width:34px;height:34px;min-width:0;border-radius:9px;
+    border:2px solid var(--amber);background:var(--amber);color:var(--amber-ink);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  #q .jrow.off .tick{background:var(--card);border-color:var(--line);color:transparent}
+  #q .tick svg{width:18px;height:18px;stroke:currentColor;stroke-width:3.2;fill:none;
     stroke-linecap:round;stroke-linejoin:round}
-  .val{flex:none;display:flex;align-items:center;gap:5px}
-  .val b{min-width:34px;display:flex;align-items:center;justify-content:center;gap:2px;
+  #q .val{flex:none;display:flex;align-items:center;gap:4px}
+  #q .val b{min-width:32px;display:flex;align-items:center;justify-content:center;gap:2px;
     font:800 15px/1 var(--font);color:var(--amber-deep)}
-  .val button,:root[data-theme=dark] .val button,:root:not([data-theme=light]) .val button{
-    width:32px;height:32px;border-radius:8px;border:1.5px solid var(--line);
+  #q .val button{width:34px;height:34px;min-width:0;border-radius:8px;border:1.5px solid var(--line);
     background:var(--card);color:var(--fg);font:800 15px/1 var(--font);cursor:pointer;padding:0}
 
   /* ---- the hand ---- */
-  .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
-  .job,:root[data-theme=dark] .job,:root:not([data-theme=light]) .job{
-    position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+  #q .hand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+  #q .job{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;
     background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
-    padding:11px;min-height:104px;width:100%;box-sizing:border-box;text-align:left;
-    font:650 13px/1.3 var(--font);cursor:pointer;
-    transition:transform .14s ease,border-color .2s ease}
-  .job:active{transform:scale(.97)}
-  /* No fixed height and no clamp: a long job name makes its row taller rather
-     than vanishing, and the grid stretches its neighbour to match. */
-  /* The badge is absolutely positioned top-right, so the name has to be told to
-     stop short of it: without this a two-word job runs straight under the star. */
-  .job .nm{word-break:break-word;hyphens:auto;font-weight:700;padding-right:38px}
-  .job .amt{position:absolute;top:9px;right:10px;display:flex;align-items:center;gap:2px;
+    padding:11px;min-height:104px;width:100%;min-width:0;box-sizing:border-box;text-align:left;
+    font:650 13px/1.3 var(--font);cursor:pointer;transition:transform .14s ease,border-color .2s ease}
+  #q .job:active{transform:scale(.97)}
+  /* The star badge is absolutely positioned top-right; without this the name
+     runs straight under it. No fixed height, so a long name grows its row. */
+  #q .job .nm{word-break:break-word;hyphens:auto;font-weight:700;padding-right:38px}
+  #q .job .amt{position:absolute;top:9px;right:10px;display:flex;align-items:center;gap:2px;
     font:800 15px/1 var(--font);color:var(--rc)}
-  .job .amt svg{width:13px;height:13px;fill:currentColor;stroke:none}
-  .job .who{margin-top:auto;font:700 11px/1.25 var(--font);color:var(--muted)}
-  /* These answer the same compound selectors as .job above. A plain .job.ok
-     loses to :root:not([data-theme=light]) .job and the card stays blank white,
-     which is how a finished job ended up looking identical to an untouched one. */
-  .job.claimed,:root[data-theme=dark] .job.claimed,:root:not([data-theme=light]) .job.claimed{
-    border-color:var(--amber);background:var(--amber-tint)}
-  .job.claimed .who{color:var(--amber-deep)}
-  .job.ok,:root[data-theme=dark] .job.ok,:root:not([data-theme=light]) .job.ok{
-    border-color:var(--rc);background:var(--amber-tint)}
-  .job.spent{opacity:.42}
+  #q .job .amt svg{width:13px;height:13px;fill:currentColor;stroke:none}
+  #q .job .who{margin-top:auto;font:700 11px/1.25 var(--font);color:var(--muted)}
+  #q .job.claimed{border-color:var(--amber);background:var(--amber-tint)}
+  #q .job.claimed .who{color:var(--amber-deep)}
+  #q .job.ok{border-color:var(--rc);background:var(--amber-tint)}
+  #q .job.ok .who{color:var(--fg)}
+  #q .job.spent{opacity:.42}
 
   /* ---- chests ---- */
-  .chests{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px}
-  .chest,:root[data-theme=dark] .chest,:root:not([data-theme=light]) .chest{
-    background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
-    padding:12px 4px;min-height:96px;display:flex;flex-direction:column;align-items:center;
+  #q .chests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:9px}
+  #q .chest{background:var(--card);color:var(--fg);border:2px solid var(--line);border-radius:14px;
+    padding:12px 4px;min-height:96px;min-width:0;display:flex;flex-direction:column;align-items:center;
     justify-content:center;gap:6px;font:800 13px/1.2 var(--font);cursor:pointer}
-  .chest svg{width:34px;height:34px;stroke:currentColor;stroke-width:1.6;fill:none;
+  #q .chest svg{width:34px;height:34px;stroke:currentColor;stroke-width:1.6;fill:none;
     stroke-linecap:round;stroke-linejoin:round}
-  .chest.open{background:var(--amber);border-color:var(--amber);color:#332111}
+  #q .chest.open{background:var(--amber);border-color:var(--amber);color:var(--amber-ink)}
+  #q .chest[disabled]{opacity:.4}
 
-  .big{display:flex;align-items:baseline;gap:8px}
-  .big b{font:800 32px/1 var(--font);color:var(--amber-deep)}
-  .big span{font-size:14px;color:var(--muted)}
-  .barwrap{height:12px;border-radius:999px;background:var(--amber-tint);
+  #q .big{display:flex;align-items:baseline;gap:8px}
+  #q .big b{font:800 32px/1 var(--font);color:var(--amber-deep)}
+  #q .big span{font-size:14px;color:var(--muted)}
+  #q .barwrap{height:12px;border-radius:999px;background:var(--amber-tint);
     border:1.5px solid var(--amber-deep);overflow:hidden;margin:6px 0 0}
-  .barwrap i{display:block;height:100%;background:var(--amber)}
-  .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  #q .barwrap i{display:block;height:100%;background:var(--amber)}
+  #q .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;
     font:700 12.5px/1 var(--font);color:var(--muted)}
-  .topline b{color:var(--fg);font-weight:800}
-  .spend{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  #q .topline b{color:var(--fg);font-weight:800}
+  #q .spend{display:flex;align-items:center;justify-content:space-between;gap:10px;
     background:var(--card);border:1.5px solid var(--line);border-radius:11px;
-    padding:12px 14px;width:100%;box-sizing:border-box;font:650 14.5px/1.3 var(--font);
-    color:var(--fg);cursor:pointer;margin-bottom:7px}
-  .spend em{font:800 13px/1 var(--font);color:var(--amber-deep);font-style:normal}
-  .spend[disabled]{opacity:.45;cursor:default}
+    padding:12px 14px;width:100%;min-width:0;box-sizing:border-box;
+    font:650 14.5px/1.3 var(--font);color:var(--fg);cursor:pointer;margin-bottom:7px;text-align:left}
+  #q .spend em{font:800 13px/1 var(--font);color:var(--amber-deep);font-style:normal;flex:none}
+  #q .spend[disabled]{opacity:.45;cursor:default}
+  #q .pb{flex:none;width:44px;height:44px;border-radius:11px;display:flex;align-items:center;
+    justify-content:center;font:800 17px/1 var(--font);background:var(--card);color:var(--fg);
+    border:1.5px solid var(--line)}
+  #q .spend[aria-pressed=true]{border-color:var(--amber);background:var(--amber-tint);border-width:2px}
+  #q .spend[aria-pressed=true] .pb{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+  #q .who-did{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #q .who-did span{display:inline-flex;align-items:center;gap:6px;background:var(--card);
+    border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font:700 12.5px/1.3 var(--font)}
   main{padding-bottom:96px}
+  #q .star{fill:var(--amber);stroke:var(--amber-ink);stroke-width:1.2;stroke-linejoin:round}
 
   /* ---- the certificate, printed ---- */
   #cert{display:none}
@@ -181,7 +191,7 @@
   .star{fill:var(--amber);stroke:#332111;stroke-width:1.2;stroke-linejoin:round}
 </style>
 </head>
-<body>
+<body id="q">
 <main id="app" class="wrap">
   <p class="kick">SURPRISEGAMES</p>
   <h1 id="title" style="margin:1px 0 0">Chore Quest</h1>
@@ -189,7 +199,6 @@
 </main>
 <div class="bar" id="bar" hidden>
   <button class="ghost" id="b-settings">Settings</button>
-  <button class="ghost" id="b-save">Save code</button>
 </div>
 <script src="../core/engine.js"></script>
 <script src="../core/app.js"></script>
