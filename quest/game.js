@@ -126,11 +126,18 @@
   /* The cap is the biggest single job in THEIR deck, so any day can always be
      cleared with one card. That in turn caps the pace: a family whose jobs are
      all worth 2 cannot be asked for 7 a day, however busy they say they are. */
+  /* The pace is written per child - "one small job most days" is one job EACH -
+     so three children earn roughly three times as much and the goal has to say
+     so. The cap is the biggest single job times the number of players, which
+     keeps the promise that any day can be cleared with one card each. */
   function planOf(d) {
     const deck = deckOf(d);
-    const cap = deck.length ? Math.max.apply(null, deck.map(j => j.val)) : 0;
-    const avg = Math.min(PACES.find(p => p.id === d.pace).avg, cap || 1);
-    return { deck, cap, avg, goal: Math.max(1, Math.round(d.days * avg)) };
+    const n = Math.max(1, d.players.filter(x => x.name.trim()).length);
+    const big = deck.length ? Math.max.apply(null, deck.map(j => j.val)) : 0;
+    const cap = big * n;
+    const each = Math.min(PACES.find(p => p.id === d.pace).avg, big || 1);
+    const avg = each * n;
+    return { deck, cap, avg, each, players: n, goal: Math.max(1, Math.round(d.days * avg)) };
   }
 
   function createGame(d) {
@@ -227,12 +234,23 @@
     const rec = Math.min(got, room);
     if (rec !== already) E.record(st, i, rec);
     if (rec < got) d.clamped = rec;
-    if (got >= need && !d.closed) {
-      d.closed = true;
-      if (got === need) { st.chips += 1; d.exact = true; }
-    }
+    if (got === need && !d.hitExact) { st.chips += 1; d.hitExact = true; d.exact = true; }
     if (got > 0) { meta.lastPlayed = E.todayISO(); saveMeta(); }
     save();
+  }
+
+  /* Reaching the number used to close the day on the spot. With more than one
+     child that ended the day the moment the first one's jobs were confirmed,
+     before the others had taken a turn. The day now ends when somebody says it
+     ends. */
+  function finishDay(i, quiet) {
+    const d = det(i);
+    if (d.closed) return;
+    settle(i);
+    if (banked(i) <= 0) { if (!quiet) A.toast("Claim a job first."); return; }
+    d.closed = true; save();
+    if (quiet) return;
+    closed(i, false);
   }
 
   /* The goal is shared - nobody can lose it for anyone else - but a prize like
@@ -317,15 +335,15 @@
 
   function claim(i, id) {
     const d = det(i);
-    if (d.closed || d.claims.some(c => c.job === id)) return;
-    const was = !!d.closed;
+    // Everyone has clothes to put away, and two people can lay a table. A job
+    // is claimable once PER PERSON, not once in total.
+    if (d.closed || d.claims.some(c => c.job === id && c.by === st.who)) return;
     d.claims.push({ job: id, by: st.who, ok: st.approve === "kids" });
-    settle(i); closed(i, was);
+    settle(i); render();
   }
   function confirmAll(i) {
-    const was = !!det(i).closed;
     det(i).claims.forEach(c => { c.ok = true; });
-    settle(i); closed(i, was);
+    settle(i); render();
   }
 
   function spendSwap(i) {
@@ -373,7 +391,7 @@
 
   window.__quest = { get st() { return st; }, set st(v) { st = v; }, det, deal, handFor,
                      needFor, banked, settle, claim, confirmAll, headStart, dayIdx,
-                     spendSwap, spendDayOff, hasChest, chestVals, det1: det,
+                     spendSwap, spendDayOff, hasChest, chestVals, finishDay, standings,
                      lastIdx, createGame, planOf, deckOf, newDraft, CATALOGUE, PACES, save,
                      render: () => render() };
 
@@ -445,7 +463,8 @@
       }).join("")}
       <div class="tealbox" style="margin-top:12px">
         <p style="font:800 19px/1.3 var(--font)">${p.goal} stars over ${plural(d.days, "day")}</p>
-        <p class="sub">That works out at about ${p.avg} a day. Miss a day and the rest pick it up — the total never moves.</p>
+        <p class="sub">About ${p.each} a day each${p.players > 1 ? ", across " + p.players + " of you" : ""}.
+        Miss a day and the rest pick it up — the total never moves.</p>
       </div>
       <div class="row" style="gap:8px;margin-top:14px">
         <button class="ghost" data-step="1" style="flex:0 0 96px">Back</button>
@@ -572,24 +591,40 @@
           style="--pc:${p.colour}"><span class="dot"></span>${esc(p.name)}</button>`).join("")}</div>`;
     }
 
+    const nameOf = id => (st.players.find(pl => pl.id === id) || {}).name || "";
     h += `<div class="hand">${handFor(i).map(j => {
-      const c = d.claims.find(x => x.job === j.id);
-      const by = c ? (st.players.find(p => p.id === c.by) || {}).name || "" : "";
-      const cls = c ? (c.ok ? "job ok" : "job claimed") : (left === 0 ? "job spent" : "job");
+      const cs = d.claims.filter(x => x.job === j.id);
+      const mine = cs.some(x => x.by === st.who);
+      const allOk = cs.length > 0 && cs.every(x => x.ok);
+      const cls = "job" + (cs.length ? (allOk ? " ok" : " claimed") : "") + (mine ? " mine" : "");
+      const who = cs.length
+        ? cs.map(x => esc(nameOf(x.by))).join(", ") + (allOk ? "" : " \u00b7 waiting")
+        : (done ? "\u2014" : "Tap to claim");
       return `<button class="${cls}" data-job="${j.id}" style="--rc:${roomC(j.room)}">
         <span class="nm">${esc(j.name)}</span>
         <span class="amt">${j.val}${STAR}</span>
-        <span class="who">${c ? (c.ok ? "Done — " + esc(by) : "Waiting — " + esc(by)) : "Tap to claim"}</span>
+        <span class="who">${who}</span>
       </button>`;
     }).join("")}</div>`;
+    if (!done && st.players.length > 1)
+      h += `<p class="lead" style="margin:7px 0 0">Everyone who did a job taps it \u2014 two people can
+        lay the table, and everyone has their own clothes to put away.</p>`;
 
     if (waiting.length) h += `<div class="row" style="align-items:center;gap:10px;background:var(--card);
       border:2px solid var(--amber);border-radius:13px;padding:11px 13px;margin-top:10px">
       <span style="flex:1"><b style="display:block;font:800 14px/1.2 var(--font)">Grown-up check</b>
       <span style="display:block;font-size:12.5px;color:var(--muted);margin-top:1px">${waiting.length === 1
-        ? "One job says it's done." : waiting.length + " jobs say they're done."}</span></span>
+        ? "One job says it's done." : waiting.length + " jobs say they're done."} Confirming banks
+        them; it does not end the day.</span></span>
       <button data-confirm="1" style="min-height:42px;padding:10px 15px;border-radius:9px;background:var(--amber);
         color:#332111;border:none;font:800 13.5px/1 var(--font)">Confirm</button></div>`;
+
+    if (!done && got > 0) {
+      h += `<button class="go" data-finish="1" style="margin-top:12px">Finish the day</button>
+        <p class="lead" style="margin:7px 0 0">${left === 0
+          ? "Today's number is covered. Anyone still to go can claim first."
+          : plural(left, "star") + " short — finish anyway and the days ahead pick it up."}</p>`;
+    }
 
     if (done) {
       const next = E.remainingPlan(st).byDay[i + 1];
@@ -830,6 +865,7 @@
     if ((n = hit("data-confirm"))) { return confirmAll(dayIdx()); }
     if ((n = hit("data-swap")))    { return spendSwap(dayIdx()); }
     if ((n = hit("data-off")))     { return spendDayOff(dayIdx()); }
+    if ((n = hit("data-finish")))  { return finishDay(dayIdx()); }
     if ((n = hit("data-history"))) { return history(); }
     if ((n = hit("data-cert")))    { return certificate(); }
     if ((n = hit("data-again")))   { return settings(); }
