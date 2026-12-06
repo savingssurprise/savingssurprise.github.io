@@ -158,6 +158,34 @@
   #q .who-did{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   #q .who-did span{display:inline-flex;align-items:center;gap:6px;background:var(--card);
     border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font:700 12.5px/1.3 var(--font)}
+  /* ---- the card that ends the day ---- */
+  #q-card{border:none;border-radius:18px;padding:0;max-width:420px;width:calc(100% - 24px);
+    background:var(--card);color:var(--fg)}
+  #q-card .in{padding:20px 18px 18px}
+  #q-card .cap{font-size:12px;font-weight:700;color:var(--amber-deep);letter-spacing:.05em;margin:0}
+  #q-card .q-art{height:72px;display:flex;align-items:center;justify-content:center;position:relative;margin-top:4px}
+  #q-card h2{margin:4px 0 0;font-size:25px;line-height:1.15}
+  #q-card .q-sub{margin:6px 0 0;font-size:14px;line-height:1.4;color:var(--muted)}
+  #q-card .q-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+  #q-card .q-stats div{background:var(--amber-tint);border-radius:11px;padding:9px 4px}
+  #q-card .q-stats b{display:block;font:800 21px/1 var(--font)}
+  #q-card .q-stats span{display:block;font:600 11px/1.2 var(--font);color:var(--muted);margin-top:3px}
+  #q-card .q-lead{margin:12px 0 0;font:700 14px/1.35 var(--font)}
+  #q-card .q-fact{margin:12px 0 0;background:var(--teal-box);color:#fff;border-radius:12px;
+    padding:12px 14px;font-size:13.5px;line-height:1.45;text-align:left}
+  #q-card .q-fact b{display:block;font-size:11.5px;letter-spacing:.06em;color:var(--teal-sub);
+    text-transform:uppercase;margin-bottom:4px}
+  #q-card .q-next{margin:12px 0 0;font-size:13.5px;line-height:1.4;color:var(--muted)}
+  #q-card button.wide{width:100%;min-height:50px;margin-top:16px;border-radius:12px;border:none;
+    background:var(--amber);color:var(--amber-ink);font:800 16px/1 var(--font);cursor:pointer}
+
+  /* ---- where everyone stands ---- */
+  #q .stand{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:4px 13px}
+  #q .stand>div{display:flex;align-items:center;gap:9px;padding:9px 0}
+  #q .stand>div+div{border-top:1px solid var(--line)}
+  #q .stand .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  #q .stand .nm{flex:1;min-width:0;font:700 14px/1.3 var(--font)}
+  #q .stand .n{flex:none;font:800 15px/1 var(--font);color:var(--amber-deep)}
   main{padding-bottom:96px}
   #q .star{fill:var(--amber);stroke:var(--amber-ink);stroke-width:1.2;stroke-linejoin:round}
 

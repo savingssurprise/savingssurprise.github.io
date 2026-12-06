@@ -55,6 +55,36 @@
     { id: "busy",   label: "All hands on deck", sub: "Two or three jobs most days",    avg: 7 }
   ];
 
+
+  /* What a job is actually good for, in a child's language rather than a
+     parent's. One per job, so the end-of-day card can tell them something they
+     did not know about the thing they just did. */
+  const FACTS = {
+    "lay": "Laying the table is sums in disguise — counting, matching, sharing things out.",
+    "dish": "Learn where everything lives and you can find things in anybody's kitchen.",
+    "sides": "Wiped sides mean no ants. Ants are extremely hard to un-invite.",
+    "cook": "Every grown-up who can cook learned it standing next to somebody. This is that.",
+    "bed": "Thirty seconds of bed-making makes a whole room look tidy. Best trick there is.",
+    "clothes": "Clothes put away are clothes you can find in the dark. Future you says thanks.",
+    "sheets": "Fresh sheets are the best feeling available for no money at all.",
+    "room": "A tidy room means never losing the one thing you actually wanted.",
+    "sofa": "A tidy sofa is the difference between sitting down and going on a dig.",
+    "dust": "Dust is mostly tiny flakes of skin. Yours, mostly. Enjoy that.",
+    "hoover": "Hoovering is the fastest way to make a room look like somebody cares.",
+    "towels": "A hung towel dries. A dropped towel grows a smell with a personality.",
+    "sink": "Thirty seconds now beats scrubbing limescale later. Limescale is basically forever.",
+    "loo": "Somebody has to. Being the person who does is a quiet sort of brave.",
+    "plants": "Plants drink through their roots and sulk when they're forgotten. Like everyone.",
+    "bins": "Bin night is the one job the whole street notices if you forget it.",
+    "washing": "Sun and wind dry clothes for free. The tumble dryer costs real money.",
+    "car": "Washing the car is the only chore you're allowed to do with a hose.",
+    "feed": "Your pet can't open the cupboard. You are their entire food supply.",
+    "walk": "A walked dog sleeps. An unwalked dog redecorates.",
+    "cage": "A clean cage is a healthy pet. They can't do it for themselves."
+};
+  /* Fifteen cards so the same one does not land two nights running. */
+  const CARDS = [["That's the day.", "Done"], ["Nice work.", "See you tomorrow"], ["Jobs done.", "Good one"], ["Day banked.", "Night then"], ["That'll do.", "Lovely"], ["Smashed it.", "Thanks"], ["All done here.", "Tomorrow then"], ["Stars in the bag.", "Brilliant"], ["Today's sorted.", "Good stuff"], ["Job's a good one.", "Cheers"], ["Day complete.", "On we go"], ["Another one down.", "Nice"], ["Tidy.", "See you"], ["Well played.", "Thank you"], ["That's a wrap.", "Goodnight"]];
+
   const esc = s => String(s).replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg>';
@@ -205,6 +235,21 @@
     save();
   }
 
+  /* The goal is shared - nobody can lose it for anyone else - but a prize like
+     "who chooses the music" has to land on ONE person, or it is not a prize.
+     So: everyone reaches the goal together, and whoever put in the most stars
+     is the one who gets to use it. A tie is called a tie and they sort it out. */
+  function standings() {
+    const t = tallies();
+    return st.players.slice().sort((a, b) => t[b.id] - t[a.id]).map(p => ({ p, n: t[p.id] }));
+  }
+  function leader() {
+    const s2 = standings();
+    if (!s2.length) return null;
+    if (s2.length > 1 && s2[0].n === s2[1].n) return { tie: true, n: s2[0].n };
+    return { p: s2[0].p, n: s2[0].n };
+  }
+
   function whoDid(i) {
     const byP = {};
     det(i).claims.filter(c => c.ok).forEach(c => {
@@ -227,16 +272,47 @@
     const d = det(i);
     if (was || !d.closed || d.cele) return;
     d.cele = true; save();
-    const left = st.goal - E.savedSoFar(st);
+    dayCard(i);
+  }
+
+  /* The card that ends the day. It is the moment the work turns into something,
+     so it is not one sentence in a grey box: it says how it went, where everyone
+     stands, and one thing about a job they actually did today that they probably
+     did not know. Fifteen of them, picked by the day, so it is not the same card
+     every night. */
+  function dayCard(i) {
+    const d = det(i), r = E.rng(st.seed + ":card:" + i);
+    const pick = CARDS[Math.floor(r() * CARDS.length)];
+    const ids = d.claims.filter(c => c.ok).map(c => c.job).filter(id => FACTS[id]);
+    const fact = ids.length ? FACTS[ids[Math.floor(r() * ids.length)]] : null;
+    const ld = st.players.length > 1 ? leader() : null;
+    const saved = E.savedSoFar(st), left = st.goal - saved;
     const next = E.remainingPlan(st).byDay[i + 1];
-    F.celebrate({
-      kicker: "Day " + (i + 1) + " of " + st.mults.length,
-      title: plural(st.log[i], "star") + " banked.",
-      body: (whoDid(i) ? whoDid(i) + ". " : "") + (left <= 0
-        ? "That is the whole goal." + (st.prize ? " " + st.prize + " is owed, in full." : "")
-        : plural(left, "star") + " to go" + (next ? ", and tomorrow asks for " + next + "." : ".")),
-      button: left <= 0 ? "We did it" : "Nice one"
-    });
+    let dlg = $("#q-card");
+    if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "q-card"; document.body.appendChild(dlg); }
+    dlg.innerHTML = `<div class="in center">
+      <p class="cap">Day ${i + 1} of ${st.mults.length}</p>
+      <div class="q-art"><svg viewBox="0 0 24 24" width="64" height="64" aria-hidden="true"><path class="star"
+        d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4L2.6 9.4l6.5-.9z"/></svg></div>
+      <h2>${pick[0]}</h2>
+      ${whoDid(i) ? `<p class="q-sub">${esc(whoDid(i))}.</p>` : ""}
+      <div class="q-stats">
+        <div><b>${st.log[i]}</b><span>${st.log[i] === 1 ? "star today" : "stars today"}</span></div>
+        <div><b>${saved}</b><span>of ${st.goal}</span></div>
+        <div><b>${st.chips}</b><span>${st.chips === 1 ? "chip" : "chips"}</span></div>
+      </div>
+      ${ld ? `<p class="q-lead">${ld.tie
+        ? "Dead heat \u2014 " + plural(ld.n, "star") + " each."
+        : "&#9812; " + esc(ld.p.name) + " is out in front with " + plural(ld.n, "star") + "."}</p>` : ""}
+      ${fact ? `<div class="q-fact"><b>Did you know?</b> ${fact}</div>` : ""}
+      <p class="q-next">${left <= 0
+        ? "That is the whole goal. Time to pay up."
+        : (next ? "Tomorrow asks for " + plural(next, "star") + "."
+                : plural(left, "star") + " to go.")}</p>
+      <button class="wide">${pick[1]}</button></div>`;
+    dlg.querySelector("button").onclick = () => dlg.close();
+    dlg.showModal();
+    setTimeout(() => F.burst(dlg.querySelector(".q-art")), 60);
   }
 
   function claim(i, id) {
@@ -529,6 +605,16 @@
       next four cards are dealt.</p>`;
     }
 
+    if (st.players.length > 1) {
+      const sd = standings();
+      h += `<h2 style="margin:16px 0 0;font-size:15px">Where everyone stands</h2>
+        <p class="lead" style="margin:2px 0 8px">The goal is shared. Whoever puts in most stars is
+        the one who gets to use the prize.</p>
+        <div class="stand">${sd.map((row, k) => `<div>
+          <span class="dot" style="background:${row.p.colour}"></span>
+          <span class="nm">${esc(row.p.name)}${k === 0 && sd.length > 1 && row.n > sd[1].n ? " &#9812;" : ""}</span>
+          <span class="n">${row.n}</span></div>`).join("")}</div>`;
+    }
     h += `<h2 style="margin:16px 0 0;font-size:15px">${plural(st.chips, "chip")} to spend</h2>
       <p class="lead" style="margin:2px 0 8px">Chips never turn into stars, and never move the prize further away.</p>
       <button class="spend" data-swap="1"${st.chips < 1 || done ? " disabled" : ""}>
@@ -599,7 +685,12 @@
             <span style="width:11px;height:11px;border-radius:50%;background:${p.colour};flex:none"></span>
             <span style="flex:1;font:700 14px/1 var(--font)">${esc(p.name)}${p === top && st.players.length > 1 ? " &#9812;" : ""}</span>
             <span style="font:800 14px/1 var(--font)">${t[p.id]}</span></div>`).join("")}
-        <p class="lead" style="margin:0">The prize was always shared.</p></div>
+        <p class="lead" style="margin:0">${(() => { const l = leader();
+          if (!l || st.players.length < 2) return "Every star on the board.";
+          return l.tie
+            ? "A dead heat, so that one is yours to settle between you."
+            : esc(l.p.name) + " put in the most, so " + esc(l.p.name) + " takes the prize.";
+        })()}</p></div>
       <button class="go" data-cert="1" style="margin-top:4px">Print the certificate</button>
       <button class="ghost wide" data-again="1" style="margin-top:8px">Start a new quest</button>`;
   }
